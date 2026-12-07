@@ -1,0 +1,109 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@layer base {
+  :root {
+    --font-sans-latin: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+    --font-sans-arabic: 'IBM Plex Sans Arabic', system-ui, -apple-system, sans-serif;
+    --font-display-latin: 'Cormorant Garamond', Georgia, serif;
+    --font-quran: 'Amiri', 'Traditional Arabic', Georgia, serif;
+    --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
+
+    --eissa-ivory: #FBFBF8;
+    --eissa-ivory-soft: #FAF8F3;
+    --eissa-royal: #0F294A;
+    --eissa-royal-hover: #143461;
+    --eissa-gold: #B8860B;
+    --eissa-gold-bright: #C9A227;
+    --eissa-surface-muted: #F2F3F7;
+  }
+
+  html[dir="rtl"] body {
+    font-family: var(--font-sans-arabic);
+  }
+
+  html[dir="ltr"] body {
+    font-family: var(--font-sans-latin);
+  }
+}
+
+.font-quran {
+  font-family: var(--font-quran);
+  line-height: 2.05;
+}
+
+.font-display-editorial {
+  font-family: var(--font-display-latin);
+}
+
+html[dir="rtl"] .font-display-editorial {
+  font-family: var(--font-quran);
+}
+
+.font-mono-tabular {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Subtle architectural lattice motif in Royal Blue & Muted Gold */
+.islamic-lattice-bg {
+  background-image: radial-gradient(circle at 1px 1px, rgba(15, 41, 74, 0.06) 1px, transparent 0);
+  background-size: 28px 28px;
+}
+
+.dark .islamic-lattice-bg {
+  background-image: radial-gradient(circle at 1px 1px, rgba(201, 162, 39, 0.09) 1px, transparent 0);
+}
+
+.eissa-glass {
+  background: rgba(251, 251, 248, 0.88);
+  backdrop-filter: blur(12px);
+}
+
+.dark .eissa-glass {
+  background: rgba(17, 30, 51, 0.86);
+  backdrop-filter: blur(12px);
+}
+
+@keyframes eissa-ticker-rtl {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+@keyframes eissa-ticker-ltr {
+  0% {
+    transform: translateX(100%);
+  }
+  100% {
+    transform: translateX(-100%);
+  }
+}
+
+.eissa-ticker-track-rtl {
+  animation: eissa-ticker-rtl 22s linear infinite;
+}
+
+.eissa-ticker-track-ltr {
+  animation: eissa-ticker-ltr 22s linear infinite;
+}
+
+.eissa-ticker-container:hover .eissa-ticker-track-rtl,
+.eissa-ticker-container:hover .eissa-ticker-track-ltr {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .eissa-ticker-track-rtl,
+  .eissa-ticker-track-ltr {
+    animation: none;
+    transform: none;
+  }
+}

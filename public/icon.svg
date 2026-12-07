@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
+  <rect width="512" height="512" rx="108" fill="#0F294A"/>
+  <rect x="28" y="28" width="456" height="456" rx="84" stroke="#C9A227" stroke-opacity="0.35" stroke-width="4"/>
+  <!-- Non-figurative geometric 8-pointed scholarly star -->
+  <g transform="translate(256 256)">
+    <rect x="-112" y="-112" width="224" height="224" rx="18" stroke="#C9A227" stroke-width="10"/>
+    <rect x="-112" y="-112" width="224" height="224" rx="18" transform="rotate(45)" stroke="#C9A227" stroke-width="10"/>
+    <circle cx="0" cy="0" r="88" fill="#143461" stroke="#FBFBF8" stroke-opacity="0.22" stroke-width="3"/>
+    <!-- Minimalist open book motif -->
+    <path d="M-48 -24 C-22 -24 -6 -16 0 -6 C6 -16 22 -24 48 -24 L48 34 C22 34 6 40 0 50 C-6 40 -22 34 -48 34 Z" fill="#FBFBF8" fill-opacity="0.96"/>
+    <path d="M0 -6 L0 50" stroke="#0F294A" stroke-width="4" stroke-linecap="round"/>
+    <path d="M-34 -6 L-12 -2 M-34 10 L-12 14 M12 -2 L34 -6 M12 14 L34 10" stroke="#C9A227" stroke-width="4" stroke-linecap="round"/>
+  </g>
+</svg>

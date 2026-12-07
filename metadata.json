@@ -1,0 +1,6 @@
+{
+  "name": "عيسى AI — Eissa AI",
+  "description": "منصة ذكاء اصطناعي معرفية متخصصة في المسيحية والكتاب المقدس والسياق التاريخي واللغوي والديني مع التوثيق المصدري والبحث المؤسس.",
+  "requestFramePermissions": ["microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

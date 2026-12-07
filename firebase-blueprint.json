@@ -1,0 +1,196 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated user account and RBAC role stored with owner/admin-only PII isolation.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "email": { "type": "string", "format": "email", "maxLength": 200 },
+        "role": { "type": "string", "enum": ["admin", "researcher", "user"] },
+        "preferredLang": { "type": "string", "enum": ["ar", "en", "fr", "es", "tr", "ur", "id"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "displayName", "email", "role", "createdAt", "updatedAt"]
+    },
+    "AdminMarker": {
+      "title": "AdminMarker",
+      "description": "Trusted administrator lookup documents managed solely by admins.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "email": { "type": "string", "format": "email", "maxLength": 200 },
+        "grantedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "grantedAt"]
+    },
+    "Conversation": {
+      "title": "Conversation",
+      "description": "User-owned conversation thread for Eissa AI chats.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "title": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "language": { "type": "string", "enum": ["ar", "en", "fr", "es", "tr", "ur", "id"] },
+        "mode": { "type": "string", "enum": ["smart", "google_grounded"] },
+        "messageCount": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "userId", "title", "language", "mode", "messageCount", "createdAt", "updatedAt"]
+    },
+    "Message": {
+      "title": "Message",
+      "description": "Individual message inside a user-owned Conversation.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "conversationId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "role": { "type": "string", "enum": ["user", "assistant"] },
+        "content": { "type": "string", "minLength": 1, "maxLength": 16000 },
+        "classification": {
+          "type": "string",
+          "enum": ["verified", "under_review", "user_contribution", "interpretation"]
+        },
+        "sourceUrls": { "type": "array" },
+        "searchUsed": { "type": "boolean" },
+        "modelUsed": { "type": "string", "maxLength": 80 },
+        "latencyMs": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "conversationId", "userId", "role", "content", "classification", "searchUsed", "createdAt"]
+    },
+    "KnowledgeItem": {
+      "title": "KnowledgeItem",
+      "description": "Curated or community-submitted knowledge record separating verified sources from user contributions and interpretations.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "titleAr": { "type": "string", "minLength": 2, "maxLength": 300 },
+        "titleEn": { "type": "string", "minLength": 2, "maxLength": 300 },
+        "contentAr": { "type": "string", "minLength": 5, "maxLength": 12000 },
+        "contentEn": { "type": "string", "minLength": 5, "maxLength": 12000 },
+        "category": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "classification": {
+          "type": "string",
+          "enum": ["verified", "under_review", "user_contribution", "interpretation"]
+        },
+        "authorId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "sourceRef": { "type": "string", "maxLength": 400 },
+        "sourceUrl": { "type": "string", "maxLength": 500 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "titleAr", "titleEn", "contentAr", "contentEn", "category", "classification", "authorId", "createdAt", "updatedAt"]
+    },
+    "ResearchSource": {
+      "title": "ResearchSource",
+      "description": "Verified academic or primary textual references used in grounded answers.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "title": { "type": "string", "minLength": 2, "maxLength": 300 },
+        "siteName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "url": { "type": "string", "minLength": 8, "maxLength": 500 },
+        "snippet": { "type": "string", "maxLength": 2000 },
+        "classification": {
+          "type": "string",
+          "enum": ["verified", "under_review", "interpretation"]
+        },
+        "addedBy": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "title", "siteName", "url", "classification", "addedBy", "createdAt"]
+    },
+    "FeedbackItem": {
+      "title": "FeedbackItem",
+      "description": "User feedback on an AI response for quality review.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "conversationId": { "type": "string", "maxLength": 128 },
+        "messageId": { "type": "string", "maxLength": 128 },
+        "rating": { "type": "string", "enum": ["helpful", "needs_review"] },
+        "comment": { "type": "string", "maxLength": 1500 },
+        "status": { "type": "string", "enum": ["open", "reviewed"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "userId", "rating", "status", "createdAt"]
+    },
+    "DonationRecord": {
+      "title": "DonationRecord",
+      "description": "Optional voluntary Bank of Khartoum support note recorded by a user without automated bank verification.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "donorName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "bankName": { "type": "string", "maxLength": 100 },
+        "accountNumber": { "type": "string", "maxLength": 40 },
+        "referenceNote": { "type": "string", "maxLength": 400 },
+        "status": { "type": "string", "enum": ["declared", "acknowledged"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "userId", "donorName", "bankName", "accountNumber", "status", "createdAt"]
+    },
+    "AppConfig": {
+      "title": "AppConfig",
+      "description": "Public non-secret application configuration such as ticker text and active Gemini model alias.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "tickerTextAr": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "tickerTextEn": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "tickerEnabled": { "type": "boolean" },
+        "geminiModel": { "type": "string", "maxLength": 64 },
+        "thinkingLevel": { "type": "string", "enum": ["LOW", "MEDIUM", "HIGH"] },
+        "updatedBy": { "type": "string", "maxLength": 128 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "tickerTextAr", "tickerTextEn", "tickerEnabled", "geminiModel", "updatedBy", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/Users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "User profile documents with PII strictly restricted to owner or admin."
+    },
+    "/admins/{userId}": {
+      "schema": { "$ref": "#/entities/AdminMarker" },
+      "description": "Admin role grants checked by Firestore rules."
+    },
+    "/Conversations/{conversationId}": {
+      "schema": { "$ref": "#/entities/Conversation" },
+      "description": "User-owned AI chat conversations."
+    },
+    "/Conversations/{conversationId}/Messages/{messageId}": {
+      "schema": { "$ref": "#/entities/Message" },
+      "description": "Messages belonging to a Conversation."
+    },
+    "/KnowledgeBase/{itemId}": {
+      "schema": { "$ref": "#/entities/KnowledgeItem" },
+      "description": "Curated knowledge entries and user-contributed records under review."
+    },
+    "/ResearchSources/{sourceId}": {
+      "schema": { "$ref": "#/entities/ResearchSource" },
+      "description": "Verified academic references managed by admins."
+    },
+    "/Feedback/{feedbackId}": {
+      "schema": { "$ref": "#/entities/FeedbackItem" },
+      "description": "User feedback submissions."
+    },
+    "/Donations/{donationId}": {
+      "schema": { "$ref": "#/entities/DonationRecord" },
+      "description": "Optional voluntary contribution records (not auto-verified)."
+    },
+    "/AppSettings/{settingId}": {
+      "schema": { "$ref": "#/entities/AppConfig" },
+      "description": "Non-secret app settings readable publicly and writable only by admins."
+    }
+  }
+}
