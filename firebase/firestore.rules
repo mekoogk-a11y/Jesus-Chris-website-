@@ -44,7 +44,7 @@ service cloud.firestore {
     }
 
     function isValidRole(role) {
-      return role in ['admin', 'researcher', 'user'];
+      return role in ['admin', 'editor', 'researcher', 'reader', 'user'];
     }
 
     function isValidLang(lang) {

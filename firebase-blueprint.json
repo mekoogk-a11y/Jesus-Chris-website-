@@ -8,7 +8,7 @@
         "uid": { "type": "string", "minLength": 1, "maxLength": 128 },
         "displayName": { "type": "string", "minLength": 1, "maxLength": 120 },
         "email": { "type": "string", "format": "email", "maxLength": 200 },
-        "role": { "type": "string", "enum": ["admin", "researcher", "user"] },
+        "role": { "type": "string", "enum": ["admin", "editor", "researcher", "reader", "user"] },
         "preferredLang": { "type": "string", "enum": ["ar", "en", "fr", "es", "tr", "ur", "id"] },
         "createdAt": { "type": "string", "format": "date-time" },
         "updatedAt": { "type": "string", "format": "date-time" }

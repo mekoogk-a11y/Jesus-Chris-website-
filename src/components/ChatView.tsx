@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
 import {
   AlertCircle,
+  BookOpen,
   BookmarkPlus,
   Check,
   Copy,
@@ -38,7 +39,9 @@ import type {
   GroundingSource,
   KnowledgeClassification,
 } from '../types/eissa.ts';
+import type { EpistemologyTier, LibraryRagHit } from '../types/library.ts';
 import type { UiDictionary } from '../lib/i18n/translations.ts';
+import { getEpistemologyTierLabel } from '../lib/library/labels.ts';
 import { auth } from '../lib/firebase.ts';
 import {
   appendFirestoreMessage,
@@ -68,6 +71,8 @@ interface ChatViewProps {
   isAuthenticated: boolean;
   onOpenComparative?: () => void;
   onOpenResearch?: (topic: string) => void;
+  onOpenReader?: (slug: string, page?: number) => void;
+  onOpenBook?: (slug: string) => void;
 }
 
 const SAMPLE_PROMPTS: Record<'ar' | 'en', string[]> = {
@@ -95,23 +100,23 @@ function getClassificationLabel(
     case 'verified':
       return {
         label: isAr ? 'معلومة موثقة' : 'Verified',
-        toneClass: 'text-[#0F294A] dark:text-[#9EC2F0]',
+        toneClass: 'text-[#064E3B] dark:text-[#6EE7B7]',
       };
     case 'under_review':
       return {
         label: isAr ? 'تحت المراجعة' : 'Under Review',
-        toneClass: 'text-[#B8860B] dark:text-[#E7C86B]',
+        toneClass: 'text-[#B68D40] dark:text-[#E5C76B]',
       };
     case 'user_contribution':
       return {
         label: isAr ? 'إضافة من مستخدم' : 'User Contribution',
-        toneClass: 'text-slate-600 dark:text-slate-300',
+        toneClass: 'text-[#57534E] dark:text-[#D6D3CD]',
       };
     case 'interpretation':
     default:
       return {
         label: isAr ? 'تفسير أو رأي' : 'Interpretation / Scholarly View',
-        toneClass: 'text-[#7C5B10] dark:text-[#E7C86B]',
+        toneClass: 'text-[#8C6A2A] dark:text-[#E5C76B]',
       };
   }
 }
@@ -121,14 +126,14 @@ function renderInlineMarkdown(text: string) {
   return parts.map((part, idx) => {
     if (part.startsWith('**') && part.endsWith('**') && part.length > 4) {
       return (
-        <strong key={idx} className="font-semibold text-[#0F294A] dark:text-[#E7C86B]">
+        <strong key={idx} className="font-semibold text-[#064E3B] dark:text-[#E5C76B]">
           {part.slice(2, -2)}
         </strong>
       );
     }
     if (part.startsWith('*') && part.endsWith('*') && part.length > 2) {
       return (
-        <em key={idx} className="italic text-slate-700 dark:text-slate-300">
+        <em key={idx} className="italic text-[#57534E] dark:text-[#D6D3CD]">
           {part.slice(1, -1)}
         </em>
       );
@@ -197,36 +202,36 @@ function renderSafeMarkdown(text: string, isStreamingThis: boolean) {
   }
 
   return (
-    <div className="space-y-2.5 text-sm sm:text-base text-[#0F1B2E] dark:text-[#F1F4FA] leading-relaxed">
+    <div className="space-y-2.5 text-sm sm:text-base text-[#1C1917] dark:text-[#F5F2EA] leading-relaxed">
       {blocks.map((b, i) => {
         const isLast = i === blocks.length - 1;
         const caret =
           isLast && isStreamingThis ? (
             <span
               aria-hidden="true"
-              className="inline-block w-2 h-4 ms-1 align-middle bg-[#B8860B] animate-pulse"
+              className="inline-block w-2 h-4 ms-1 align-middle bg-[#B68D40] animate-pulse"
             />
           ) : null;
         if (b.type === 'hr') {
-          return <hr key={i} className="my-2 border-slate-200 dark:border-[#243B61]" />;
+          return <hr key={i} className="my-2 border-[#E7E4DC] dark:border-emerald-900/60" />;
         }
         if (b.type === 'table') {
           return (
-            <div key={i} className="overflow-x-auto rounded-lg border border-slate-200 dark:border-[#243B61] my-2">
+            <div key={i} className="overflow-x-auto rounded-lg border border-[#E7E4DC] dark:border-emerald-900/60 my-2">
               <table className="w-full text-start text-xs sm:text-sm border-collapse">
                 <thead>
-                  <tr className="bg-[#F2F3F7] dark:bg-[#162742] text-[#0F294A] dark:text-[#E7C86B]">
+                  <tr className="bg-[#F1EFE9] dark:bg-[#0B1914] text-[#064E3B] dark:text-[#E5C76B]">
                     {b.headers.map((h, hIdx) => (
                       <th
                         key={hIdx}
-                        className="px-3 py-2 text-start font-semibold border-b border-slate-200 dark:border-[#243B61]"
+                        className="px-3 py-2 text-start font-semibold border-b border-[#E7E4DC] dark:border-emerald-900/60"
                       >
                         {renderInlineMarkdown(h)}
                       </th>
                     ))}
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-200 dark:divide-[#1E3254] bg-white/70 dark:bg-[#0A1322]/60">
+                <tbody className="divide-y divide-[#E7E4DC] dark:divide-emerald-950/80 bg-white/80 dark:bg-[#07130F]/70">
                   {b.rows.map((row, rIdx) => (
                     <tr key={rIdx}>
                       {row.map((cell, cIdx) => (
@@ -245,7 +250,7 @@ function renderSafeMarkdown(text: string, isStreamingThis: boolean) {
           return (
             <h4
               key={i}
-              className="pt-1.5 font-display-editorial text-base sm:text-lg font-bold text-[#0F294A] dark:text-[#E7C86B]"
+              className="pt-1.5 font-display-editorial text-base sm:text-lg font-bold text-[#064E3B] dark:text-[#E5C76B]"
             >
               {renderInlineMarkdown(b.text)}
               {caret}
@@ -255,7 +260,7 @@ function renderSafeMarkdown(text: string, isStreamingThis: boolean) {
         if (b.type === 'li') {
           return (
             <div key={i} className="flex items-start gap-2 ps-1">
-              <span aria-hidden="true" className="mt-2 w-1.5 h-1.5 rounded-full bg-[#B8860B] shrink-0" />
+              <span aria-hidden="true" className="mt-2 w-1.5 h-1.5 rounded-full bg-[#B68D40] shrink-0" />
               <p className="flex-1">
                 {renderInlineMarkdown(b.text)}
                 {caret}
@@ -286,6 +291,8 @@ export function ChatView({
   isAuthenticated,
   onOpenComparative,
   onOpenResearch,
+  onOpenReader,
+  onOpenBook,
 }: ChatViewProps) {
   const isAr = lang === 'ar' || lang === 'ur';
 
@@ -456,6 +463,7 @@ export function ChatView({
       mode: chosenMode,
       sources: [],
       kbEntries: [],
+      libraryHits: [],
       searchUsed: chosenMode === 'google_grounded',
       createdAt: nowIso,
     };
@@ -528,6 +536,8 @@ export function ChatView({
       let accumulatedText = '';
       let finalSources: GroundingSource[] = [];
       let finalKbEntries: KnowledgeEntry[] = [];
+      let finalLibraryHits: LibraryRagHit[] = [];
+      let finalTierSummary: Partial<Record<EpistemologyTier, number>> | undefined;
       let finalClass: KnowledgeClassification = 'verified';
       let finalModel: string | undefined;
       let finalTtft: number | undefined;
@@ -556,12 +566,25 @@ export function ChatView({
         if (evtName === 'meta') {
           if (Array.isArray(parsed.kbEntries)) {
             finalKbEntries = parsed.kbEntries as KnowledgeEntry[];
-            setMessages((prev) =>
-              prev.map((m) =>
-                m.id === assistantMsgId ? { ...m, kbEntries: finalKbEntries } : m
-              )
-            );
           }
+          if (Array.isArray(parsed.libraryHits)) {
+            finalLibraryHits = parsed.libraryHits as LibraryRagHit[];
+          }
+          if (parsed.tierSummary && typeof parsed.tierSummary === 'object') {
+            finalTierSummary = parsed.tierSummary as Partial<Record<EpistemologyTier, number>>;
+          }
+          setMessages((prev) =>
+            prev.map((m) =>
+              m.id === assistantMsgId
+                ? {
+                    ...m,
+                    kbEntries: finalKbEntries,
+                    libraryHits: finalLibraryHits,
+                    tierSummary: finalTierSummary,
+                  }
+                : m
+            )
+          );
         } else if (evtName === 'chunk') {
           const delta = typeof parsed.text === 'string' ? parsed.text : '';
           if (delta) {
@@ -578,6 +601,10 @@ export function ChatView({
           }
           if (Array.isArray(parsed.sources)) finalSources = parsed.sources as GroundingSource[];
           if (Array.isArray(parsed.kbEntries)) finalKbEntries = parsed.kbEntries as KnowledgeEntry[];
+          if (Array.isArray(parsed.libraryHits)) finalLibraryHits = parsed.libraryHits as LibraryRagHit[];
+          if (parsed.tierSummary && typeof parsed.tierSummary === 'object') {
+            finalTierSummary = parsed.tierSummary as Partial<Record<EpistemologyTier, number>>;
+          }
           if (typeof parsed.classification === 'string') {
             finalClass = parsed.classification as KnowledgeClassification;
           }
@@ -596,6 +623,8 @@ export function ChatView({
                     content: accumulatedText,
                     sources: finalSources,
                     kbEntries: finalKbEntries,
+                    libraryHits: finalLibraryHits,
+                    tierSummary: finalTierSummary,
                     classification: finalClass,
                     modelUsed: finalModel,
                     ttftMs: finalTtft,
@@ -885,19 +914,19 @@ export function ChatView({
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
       {/* Collapsible Conversation History Sidebar */}
       <aside
-        className={`lg:col-span-3 rounded-xl border border-slate-200 dark:border-[#243B61] bg-white dark:bg-[#111E33] p-4 space-y-4 ${
+        className={`lg:col-span-3 rounded-xl border border-[#E7E4DC] dark:border-emerald-900/60 bg-white dark:bg-[#0D1D17] p-4 space-y-4 ${
           sidebarOpen ? 'block' : 'hidden lg:block'
         }`}
       >
         <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2 text-sm font-semibold text-[#0F294A] dark:text-[#F1F4FA]">
-            <History className="w-4 h-4 text-[#B8860B] dark:text-[#E7C86B]" />
+          <div className="flex items-center gap-2 text-sm font-semibold text-[#064E3B] dark:text-[#F5F2EA]">
+            <History className="w-4 h-4 text-[#B68D40] dark:text-[#E5C76B]" />
             <span>{isAr ? 'سجل المحادثات' : 'Conversations'}</span>
           </div>
           <button
             type="button"
             onClick={handleNewConversation}
-            className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium rounded-lg bg-[#0F294A] text-white hover:bg-[#143461] cursor-pointer"
+            className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium rounded-lg bg-[#064E3B] text-white hover:bg-[#047857] cursor-pointer"
           >
             <MessageSquarePlus className="w-3.5 h-3.5" />
             <span>{isAr ? 'جديدة' : 'New'}</span>
@@ -905,7 +934,7 @@ export function ChatView({
         </div>
 
         {conversations.length === 0 ? (
-          <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
+          <p className="text-xs text-[#57534E] dark:text-[#D6D3CD] leading-relaxed">
             {auth.currentUser
               ? isAr
                 ? 'ستظهر محادثاتك المحفوظة هنا تلقائياً عند إرسال أول سؤال.'
@@ -925,12 +954,12 @@ export function ChatView({
                   onClick={() => void handleSelectConversation(conv)}
                   className={`w-full text-start p-2.5 rounded-lg border text-xs transition-colors cursor-pointer ${
                     active
-                      ? 'border-[#C9A227] bg-[#FAF6EA] dark:bg-[#1A2D4A] text-[#0F294A] dark:text-white font-medium'
-                      : 'border-transparent hover:bg-[#F2F3F7] dark:hover:bg-[#162742] text-slate-700 dark:text-slate-300'
+                      ? 'border-[#B68D40] bg-[#FAF8F3] dark:bg-[#091812] text-[#064E3B] dark:text-white font-medium'
+                      : 'border-transparent hover:bg-[#F1EFE9] dark:hover:bg-[#10261D] text-[#57534E] dark:text-[#D6D3CD]'
                   }`}
                 >
                   <p className="truncate">{conv.title}</p>
-                  <p className="mt-0.5 text-[11px] text-slate-400 font-mono-tabular">
+                  <p className="mt-0.5 text-[11px] text-[#78716C] font-mono-tabular">
                     {conv.mode === 'google_grounded' ? 'Google Grounded' : 'Smart AI'} ·{' '}
                     {conv.messageCount}
                   </p>
@@ -942,7 +971,7 @@ export function ChatView({
                 type="button"
                 disabled={loadingHistory}
                 onClick={() => void loadHistoryPage(false)}
-                className="w-full py-2 text-xs font-medium text-[#0F294A] dark:text-[#E7C86B] hover:underline cursor-pointer"
+                className="w-full py-2 text-xs font-medium text-[#064E3B] dark:text-[#E5C76B] hover:underline cursor-pointer"
               >
                 {loadingHistory
                   ? isAr
@@ -957,8 +986,8 @@ export function ChatView({
         )}
 
         {/* Voice Playback Controls */}
-        <div className="pt-3 border-t border-slate-200 dark:border-[#243B61] space-y-2.5">
-          <p className="text-xs font-semibold text-[#0F294A] dark:text-slate-200">
+        <div className="pt-3 border-t border-[#E7E4DC] dark:border-emerald-900/60 space-y-2.5">
+          <p className="text-xs font-semibold text-[#064E3B] dark:text-[#E5C76B]">
             {isAr ? 'إعدادات القراءة الصوتية' : 'Voice Playback Settings'}
           </p>
           {voices.length > 0 && (
@@ -966,7 +995,7 @@ export function ChatView({
               aria-label={isAr ? 'اختيار الصوت' : 'Select Voice'}
               value={selectedVoiceURI}
               onChange={(e) => setSelectedVoiceURI(e.target.value)}
-              className="w-full px-2.5 py-1.5 text-xs rounded-md border border-slate-300 dark:border-[#2A426B] bg-[#FBFBF8] dark:bg-[#0A1322] text-slate-800 dark:text-slate-200"
+              className="w-full px-2.5 py-1.5 text-xs rounded-md border border-[#E7E4DC] dark:border-emerald-800 bg-[#FAF8F3] dark:bg-[#07130F] text-[#1C1917] dark:text-[#F5F2EA]"
             >
               {voices.map((v) => (
                 <option key={v.voiceURI} value={v.voiceURI}>
@@ -975,7 +1004,7 @@ export function ChatView({
               ))}
             </select>
           )}
-          <div className="flex items-center justify-between gap-2 text-xs text-slate-600 dark:text-slate-300">
+          <div className="flex items-center justify-between gap-2 text-xs text-[#57534E] dark:text-[#D6D3CD]">
             <span>{isAr ? 'السرعة:' : 'Speed:'}</span>
             <div className="flex items-center gap-1">
               {[0.9, 1, 1.15].map((r) => (
@@ -985,8 +1014,8 @@ export function ChatView({
                   onClick={() => setTtsRate(r)}
                   className={`px-2 py-0.5 rounded border cursor-pointer ${
                     ttsRate === r
-                      ? 'bg-[#0F294A] text-white border-[#0F294A]'
-                      : 'border-slate-300 dark:border-[#2A426B]'
+                      ? 'bg-[#064E3B] text-white border-[#064E3B]'
+                      : 'border-[#E7E4DC] dark:border-emerald-800'
                   }`}
                 >
                   {r}x
@@ -997,11 +1026,11 @@ export function ChatView({
         </div>
 
         {/* Contribute Knowledge Proposal Trigger */}
-        <div className="pt-3 border-t border-slate-200 dark:border-[#243B61]">
+        <div className="pt-3 border-t border-[#E7E4DC] dark:border-emerald-900/60">
           <button
             type="button"
             onClick={() => setShowContributeForm((v) => !v)}
-            className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-medium rounded-lg border border-[#C9A227]/50 text-[#0F294A] dark:text-[#E7C86B] hover:bg-[#FAF6EA] dark:hover:bg-[#192A47] cursor-pointer"
+            className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-medium rounded-lg border border-[#B68D40]/50 text-[#064E3B] dark:text-[#E5C76B] hover:bg-[#FAF8F3] dark:hover:bg-[#10261D] cursor-pointer"
           >
             <PlusCircle className="w-3.5 h-3.5" />
             <span>{isAr ? 'اقتراح إضافة مصدر للمراجعة' : 'Propose Sourced Note'}</span>
@@ -1012,7 +1041,7 @@ export function ChatView({
       {/* Main Conversational Workspace */}
       <div className="lg:col-span-9 space-y-6">
         {/* Header & Mode Switcher */}
-        <div className="rounded-xl border border-slate-200 dark:border-[#243B61] bg-white dark:bg-[#111E33] p-5 sm:p-6 space-y-5">
+        <div className="rounded-xl border border-[#E7E4DC] dark:border-emerald-900/60 bg-white dark:bg-[#0D1D17] p-5 sm:p-6 space-y-5">
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div className="space-y-1.5">
               <div className="flex items-center gap-2">
@@ -1020,7 +1049,7 @@ export function ChatView({
                   type="button"
                   onClick={() => setSidebarOpen((v) => !v)}
                   aria-label={isAr ? 'تبديل قائمة السجل' : 'Toggle History Sidebar'}
-                  className="lg:hidden p-1.5 rounded-md border border-slate-300 dark:border-[#2A426B] text-[#0F294A] dark:text-slate-200 cursor-pointer"
+                  className="lg:hidden p-1.5 rounded-md border border-[#E7E4DC] dark:border-emerald-800 text-[#064E3B] dark:text-[#E5C76B] cursor-pointer"
                 >
                   {sidebarOpen ? (
                     <PanelLeftClose className="w-4 h-4" />
@@ -1028,14 +1057,14 @@ export function ChatView({
                     <PanelLeftOpen className="w-4 h-4" />
                   )}
                 </button>
-                <p className="text-xs font-semibold text-[#B8860B] dark:text-[#E7C86B]">
+                <p className="text-xs font-semibold text-[#B68D40] dark:text-[#E5C76B]">
                   {t.chatNoGuessingBadge}
                 </p>
               </div>
-              <h1 className="font-display-editorial text-2xl sm:text-3xl font-bold text-[#0F294A] dark:text-white">
+              <h1 className="font-display-editorial text-2xl sm:text-3xl font-bold text-[#064E3B] dark:text-white">
                 {t.chatTitle}
               </h1>
-              <p className="text-sm text-slate-600 dark:text-slate-300 max-w-3xl">
+              <p className="text-sm text-[#57534E] dark:text-[#D6D3CD] max-w-3xl">
                 {t.chatSubtitle}
               </p>
             </div>
@@ -1044,7 +1073,7 @@ export function ChatView({
             <div
               role="group"
               aria-label={isAr ? 'وضع الإجابة' : 'Response Mode'}
-              className="inline-flex items-center p-1 rounded-xl bg-[#F2F3F7] dark:bg-[#0A1322] border border-slate-200 dark:border-[#243B61]"
+              className="inline-flex items-center p-1 rounded-xl bg-[#F1EFE9] dark:bg-[#07130F] border border-[#E7E4DC] dark:border-emerald-900/60"
             >
               <button
                 type="button"
@@ -1052,12 +1081,12 @@ export function ChatView({
                 onClick={() => setMode('smart')}
                 className={`inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                   mode === 'smart'
-                    ? 'bg-[#0F294A] text-white shadow-sm'
-                    : 'text-slate-700 dark:text-slate-300 hover:text-[#0F294A]'
+                    ? 'bg-[#064E3B] text-white shadow-sm'
+                    : 'text-[#57534E] dark:text-[#D6D3CD] hover:text-[#064E3B]'
                 }`}
               >
                 <Sparkles className="w-3.5 h-3.5" />
-                <span>{isAr ? 'إجابة ذكية فورية' : 'Smart Answer'}</span>
+                <span>{isAr ? 'إجابة ذكية فورية (RAG)' : 'Smart RAG Answer'}</span>
               </button>
               <button
                 type="button"
@@ -1065,8 +1094,8 @@ export function ChatView({
                 onClick={() => setMode('google_grounded')}
                 className={`inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                   mode === 'google_grounded'
-                    ? 'bg-[#B8860B] text-white shadow-sm'
-                    : 'text-slate-700 dark:text-slate-300 hover:text-[#B8860B]'
+                    ? 'bg-[#B68D40] text-white shadow-sm'
+                    : 'text-[#57534E] dark:text-[#D6D3CD] hover:text-[#B68D40]'
                 }`}
               >
                 <Globe className="w-3.5 h-3.5" />
@@ -1077,7 +1106,7 @@ export function ChatView({
 
           {/* Comfortable Input Bar with Voice STT & Abort */}
           <form onSubmit={handleSubmit} className="space-y-3">
-            <div className="relative rounded-xl border border-slate-300 dark:border-[#2A426B] bg-[#FBFBF8] dark:bg-[#0A1322] focus-within:ring-2 focus-within:ring-[#0F294A] dark:focus-within:ring-[#C9A227] p-2">
+            <div className="relative rounded-xl border border-[#D8D3C7] dark:border-emerald-800 bg-[#FAF8F3] dark:bg-[#07130F] focus-within:ring-2 focus-within:ring-[#064E3B] dark:focus-within:ring-[#B68D40] p-2">
               <label htmlFor="eissa-chat-textarea" className="sr-only">
                 {t.chatPlaceholder}
               </label>
@@ -1090,15 +1119,15 @@ export function ChatView({
                 onKeyDown={handleKeyDown}
                 placeholder={
                   isAr
-                    ? 'اسأل موقع المسيح عليه السلام بالعربية أو الإنجليزية (مثال: ما الفرق بين الأناجيل الإزائية ويوحنا؟ أو ما موقف التفسير من الرفع؟)'
-                    : 'Ask Al-Masih (AS) Website in Arabic or English (e.g., Synoptic Gospels vs John, Aramaic terminology, or Church history)...'
+                    ? 'اسأل عيسى AI المرتبط بالمكتبة التراثية (مثال: ما هي منهجية ابن تيمية في الجواب الصحيح؟ أو ما موقف التفسير من الرفع؟)'
+                    : 'Ask Eissa AI grounded in the Heritage Library (e.g., Ibn Taymiyyah in Al-Jawab Al-Sahih, Ibn al-Qayyim, or the Ascension)...'
                 }
                 disabled={streaming}
-                className="w-full resize-none bg-transparent px-3 py-2 text-sm sm:text-base text-[#0F1B2E] dark:text-[#F1F4FA] placeholder:text-slate-400 focus:outline-none"
+                className="w-full resize-none bg-transparent px-3 py-2 text-sm sm:text-base text-[#1C1917] dark:text-[#F5F2EA] placeholder:text-[#78716C] focus:outline-none"
               />
 
               {listening && (
-                <div className="px-3 pb-2 text-xs text-[#B8860B] dark:text-[#E7C86B] flex items-center gap-2">
+                <div className="px-3 pb-2 text-xs text-[#B68D40] dark:text-[#E5C76B] flex items-center gap-2">
                   <span className="w-2 h-2 rounded-full bg-red-600 animate-pulse" />
                   <span>
                     {interimVoice
@@ -1110,7 +1139,7 @@ export function ChatView({
                 </div>
               )}
 
-              <div className="flex flex-wrap items-center justify-between gap-2 pt-2 px-2 border-t border-slate-200/80 dark:border-[#1E3254]">
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-2 px-2 border-t border-[#E7E4DC] dark:border-emerald-950/80">
                 <div className="flex items-center gap-2">
                   <button
                     type="button"
@@ -1119,7 +1148,7 @@ export function ChatView({
                     className={`inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium rounded-lg border transition-colors cursor-pointer ${
                       listening
                         ? 'border-red-500 bg-red-50 dark:bg-red-950/40 text-red-700 dark:text-red-300'
-                        : 'border-slate-300 dark:border-[#2A426B] text-slate-700 dark:text-slate-200 hover:border-[#0F294A]'
+                        : 'border-[#E7E4DC] dark:border-emerald-800 text-[#1C1917] dark:text-[#F5F2EA] hover:border-[#064E3B]'
                     }`}
                   >
                     {listening ? <MicOff className="w-4 h-4" /> : <Mic className="w-4 h-4" />}
@@ -1134,14 +1163,14 @@ export function ChatView({
                     </span>
                   </button>
 
-                  <span className="hidden sm:inline text-[11px] text-slate-500 dark:text-slate-400">
+                  <span className="hidden sm:inline text-[11px] text-[#57534E] dark:text-[#D6D3CD]">
                     {mode === 'google_grounded'
                       ? isAr
-                        ? 'وضع البحث الحي مع روابط المصادر مفعل'
-                        : 'Live Google Search grounding active'
+                        ? 'المكتبة التراثية + بحث Google الحي'
+                        : 'Heritage RAG + Live Google Grounding'
                       : isAr
-                      ? 'البث الفوري + قاعدة المعرفة'
-                      : 'Fast streaming + Knowledge Base'}
+                      ? 'البث الفوري + توثيق الكتب بالصفحة والطبعة'
+                      : 'Streaming + Exact Book/Page RAG Citations'}
                   </span>
                 </div>
 
@@ -1161,7 +1190,7 @@ export function ChatView({
                       type="submit"
                       data-testid="chat-send-btn"
                       disabled={input.trim().length < 2}
-                      className="inline-flex items-center gap-2 px-5 py-2 text-xs sm:text-sm font-semibold rounded-lg bg-[#0F294A] hover:bg-[#143461] disabled:opacity-45 text-white transition-colors cursor-pointer"
+                      className="inline-flex items-center gap-2 px-5 py-2 text-xs sm:text-sm font-semibold rounded-lg bg-[#064E3B] hover:bg-[#047857] disabled:opacity-45 text-white transition-colors cursor-pointer"
                     >
                       <Send className="w-4 h-4" />
                       <span>{t.chatSend}</span>
@@ -1172,6 +1201,48 @@ export function ChatView({
             </div>
           </form>
 
+          {/* Scholarly Workflow Helper Templates */}
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() =>
+                void runStreamingQuery(
+                  isAr
+                    ? 'لخّص لي أبرز حجج كتاب الجواب الصحيح لمن بدل دين المسيح لابن تيمية مع ذكر أرقام الصفحات'
+                    : 'Summarize Ibn Taymiyyah’s core textual arguments in Al-Jawab Al-Sahih with exact page citations'
+                )
+              }
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg border border-[#064E3B]/30 dark:border-emerald-700/60 bg-[#ECFDF5]/60 dark:bg-emerald-950/30 text-[#064E3B] dark:text-[#6EE7B7] hover:border-[#064E3B] cursor-pointer"
+            >
+              <BookOpen className="w-3.5 h-3.5" />
+              <span>{isAr ? 'تلخيص كتاب تراثي' : 'Summarize Classical Book'}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() =>
+                void runStreamingQuery(
+                  isAr
+                    ? 'قارن بين كتاب إظهار الحق للهندي وهداية الحيارى لابن القيم في مناقشة النبوءات والكتب السابقة'
+                    : 'Compare Izhar al-Haqq by al-Hindi and Hidayat al-Hayara by Ibn al-Qayyim on prophecies and scriptural transmission'
+                )
+              }
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg border border-[#B68D40]/40 bg-[#FAF6EA]/80 dark:bg-[#19231B] text-[#8C6A2A] dark:text-[#E5C76B] hover:border-[#B68D40] cursor-pointer"
+            >
+              <Scale className="w-3.5 h-3.5" />
+              <span>{isAr ? 'مقارنة الآراء والأدلة' : 'Compare Scholarly Views'}</span>
+            </button>
+            {onOpenResearch && (
+              <button
+                type="button"
+                onClick={() => onOpenResearch(input.trim() || (isAr ? 'مسألة الصلب والرفع في القرآن والسنة' : 'The Ascension of Jesus in Quran and Hadith'))}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg border border-[#E7E4DC] dark:border-emerald-800 bg-[#FAF8F3] dark:bg-[#091812] text-[#1C1917] dark:text-[#F5F2EA] hover:border-[#B68D40] cursor-pointer"
+              >
+                <FileText className="w-3.5 h-3.5 text-[#064E3B] dark:text-[#6EE7B7]" />
+                <span>{isAr ? 'إنشاء تقرير بحثي موثق' : 'Generate Research Report'}</span>
+              </button>
+            )}
+          </div>
+
           {/* Quick Sample Questions */}
           <div className="flex flex-wrap gap-2">
             {sampleList.map((prompt) => (
@@ -1179,7 +1250,7 @@ export function ChatView({
                 key={prompt}
                 type="button"
                 onClick={() => void runStreamingQuery(prompt)}
-                className="text-xs text-start px-3 py-1.5 rounded-lg border border-slate-200 dark:border-[#243B61] bg-[#FAF8F3] dark:bg-[#0D1A2D] text-slate-700 dark:text-slate-200 hover:border-[#C9A227] transition-colors cursor-pointer"
+                className="text-xs text-start px-3 py-1.5 rounded-lg border border-[#E7E4DC] dark:border-emerald-900/60 bg-[#FAF8F3] dark:bg-[#0A1712] text-[#57534E] dark:text-[#D6D3CD] hover:border-[#B68D40] transition-colors cursor-pointer"
               >
                 {prompt}
               </button>
@@ -1187,8 +1258,8 @@ export function ChatView({
           </div>
 
           {voiceError && (
-            <div className="p-3 rounded-lg border border-[#C9A227]/50 bg-[#FAF5E4] dark:bg-[#1C2A44] text-xs text-[#0F294A] dark:text-[#F5E7B2] flex items-center gap-2">
-              <AlertCircle className="w-4 h-4 shrink-0 text-[#B8860B]" />
+            <div className="p-3 rounded-lg border border-[#B68D40]/50 bg-[#FAF6EA] dark:bg-[#16271F] text-xs text-[#064E3B] dark:text-[#E5C76B] flex items-center gap-2">
+              <AlertCircle className="w-4 h-4 shrink-0 text-[#B68D40]" />
               <span>{voiceError}</span>
             </div>
           )}
@@ -1205,9 +1276,9 @@ export function ChatView({
         {showContributeForm && (
           <form
             onSubmit={handleSubmitContribution}
-            className="rounded-xl border border-[#C9A227]/40 bg-[#FAF8F3] dark:bg-[#111E33] p-5 space-y-3"
+            className="rounded-xl border border-[#B68D40]/40 bg-[#FAF8F3] dark:bg-[#0D1D17] p-5 space-y-3"
           >
-            <h2 className="text-sm font-bold text-[#0F294A] dark:text-white">
+            <h2 className="text-sm font-bold text-[#064E3B] dark:text-white">
               {isAr ? 'اقتراح معلومة أو مصدر علمي للمراجعة' : 'Propose Verified Source / Note'}
             </h2>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -1217,14 +1288,14 @@ export function ChatView({
                 value={contribTitle}
                 onChange={(e) => setContribTitle(e.target.value)}
                 placeholder={isAr ? 'عنوان الموضوع...' : 'Topic title...'}
-                className="px-3 py-2 text-xs rounded-lg border border-slate-300 dark:border-[#2A426B] bg-white dark:bg-[#0A1322]"
+                className="px-3 py-2 text-xs rounded-lg border border-[#E7E4DC] dark:border-emerald-800 bg-white dark:bg-[#07130F]"
               />
               <input
                 type="url"
                 value={contribSourceUrl}
                 onChange={(e) => setContribSourceUrl(e.target.value)}
                 placeholder={isAr ? 'رابط المرجع (اختياري)...' : 'Reference URL (optional)...'}
-                className="px-3 py-2 text-xs rounded-lg border border-slate-300 dark:border-[#2A426B] bg-white dark:bg-[#0A1322]"
+                className="px-3 py-2 text-xs rounded-lg border border-[#E7E4DC] dark:border-emerald-800 bg-white dark:bg-[#07130F]"
               />
             </div>
             <textarea
@@ -1233,17 +1304,17 @@ export function ChatView({
               value={contribContent}
               onChange={(e) => setContribContent(e.target.value)}
               placeholder={isAr ? 'ملخص المعلومة والمصدر الأكاديمي...' : 'Summary and citation...'}
-              className="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 dark:border-[#2A426B] bg-white dark:bg-[#0A1322]"
+              className="w-full px-3 py-2 text-xs rounded-lg border border-[#E7E4DC] dark:border-emerald-800 bg-white dark:bg-[#07130F]"
             />
             <div className="flex flex-wrap items-center justify-between gap-2">
               <button
                 type="submit"
-                className="px-4 py-2 text-xs font-semibold rounded-lg bg-[#0F294A] text-white hover:bg-[#143461] cursor-pointer"
+                className="px-4 py-2 text-xs font-semibold rounded-lg bg-[#064E3B] text-white hover:bg-[#047857] cursor-pointer"
               >
                 {isAr ? 'إرسال للمراجعة' : 'Submit for Review'}
               </button>
               {contribStatus && (
-                <p className="text-xs text-[#0F294A] dark:text-[#E7C86B]">{contribStatus}</p>
+                <p className="text-xs text-[#064E3B] dark:text-[#E5C76B]">{contribStatus}</p>
               )}
             </div>
           </form>
@@ -1253,13 +1324,13 @@ export function ChatView({
         {speakingMsgId && (
           <div
             role="status"
-            className="rounded-xl border border-[#C9A227]/45 bg-[#FAF6EA] dark:bg-[#162742] px-4 py-3 flex items-center justify-between gap-4 text-xs"
+            className="rounded-xl border border-[#B68D40]/45 bg-[#FAF6EA] dark:bg-[#0D1D17] px-4 py-3 flex items-center justify-between gap-4 text-xs"
           >
             <div className="flex-1 min-w-0">
-              <p className="font-semibold text-[#B8860B] dark:text-[#E7C86B] mb-0.5">
+              <p className="font-semibold text-[#B68D40] dark:text-[#E5C76B] mb-0.5">
                 {isAr ? `قراءة صوتية جارية (${ttsProgress}%)` : `Reading Aloud (${ttsProgress}%)`}
               </p>
-              <p className="truncate text-[#0F294A] dark:text-slate-100">{spokenSegment}</p>
+              <p className="truncate text-[#1C1917] dark:text-[#F5F2EA]">{spokenSegment}</p>
             </div>
             <button
               type="button"
@@ -1267,7 +1338,7 @@ export function ChatView({
                 stopAllVoiceActivity();
                 setSpeakingMsgId(null);
               }}
-              className="px-3 py-1.5 rounded-lg bg-[#0F294A] text-white shrink-0 cursor-pointer"
+              className="px-3 py-1.5 rounded-lg bg-[#064E3B] text-white shrink-0 cursor-pointer"
             >
               {isAr ? 'إيقاف' : 'Stop'}
             </button>
@@ -1276,16 +1347,16 @@ export function ChatView({
 
         {/* Empty State */}
         {messages.length === 0 && !streaming && (
-          <div className="rounded-xl border border-slate-200 dark:border-[#243B61] bg-white dark:bg-[#111E33] p-8 text-center space-y-2">
-            <p className="text-sm font-medium text-[#0F294A] dark:text-slate-200">
+          <div className="rounded-xl border border-[#E7E4DC] dark:border-emerald-900/60 bg-white dark:bg-[#0D1D17] p-8 text-center space-y-2">
+            <p className="text-sm font-medium text-[#064E3B] dark:text-[#F5F2EA]">
               {isAr
-                ? 'ابدأ حواراً معرفياً متصلاً في موقع المسيح عليه السلام — اختر أحد الأسئلة أعلاه أو استخدم الإدخال الصوتي.'
-                : 'Start a multi-turn scholarly conversation on Al-Masih (AS) Website — pick a prompt above or use Voice Input.'}
+                ? 'ابدأ حواراً معرفياً متصلاً في موقع المسيح عليه السلام — مرتبط مباشرة بالمكتبة التراثية والبحوث المحكمة.'
+                : 'Start a scholarly conversation in Al-Masih (AS) Encyclopedia — directly linked to Heritage Library pages and refereed research.'}
             </p>
-            <p className="text-xs text-slate-500 dark:text-slate-400">
+            <p className="text-xs text-[#57534E] dark:text-[#D6D3CD]">
               {isAr
-                ? 'يمكنك التبديل في أي لحظة إلى «بحث موثق في Google» لاسترجاع روابط مراجع مباشرة.'
-                : 'Switch anytime to "Google Grounded Search" to retrieve live cited web references.'}
+                ? 'تفصل الإجابات بوضوح بين المصادر الأصلية، الشروح، الدراسات الحديثة، الأبحاث غير المحكمة، ومساهمات المستخدمين.'
+                : 'Responses clearly separate Primary Sources, Commentaries, Modern Studies, Unrefereed Research, and User Contributions.'}
             </p>
           </div>
         )}
@@ -1297,9 +1368,9 @@ export function ChatView({
               return (
                 <div
                   key={msg.id}
-                  className="rounded-xl border border-[#0F294A]/15 dark:border-[#2A426B] bg-[#0F294A] text-white p-4 sm:p-5 ms-auto max-w-3xl"
+                  className="rounded-xl border border-[#064E3B]/20 dark:border-emerald-800 bg-[#064E3B] text-white p-4 sm:p-5 ms-auto max-w-3xl"
                 >
-                  <div className="flex items-center justify-between gap-2 text-[11px] text-[#E7C86B] mb-1">
+                  <div className="flex items-center justify-between gap-2 text-[11px] text-[#E5C76B] mb-1">
                     <span>{isAr ? 'سؤال المستخدم' : 'Your Inquiry'}</span>
                     <span>
                       {msg.mode === 'google_grounded'
@@ -1307,8 +1378,8 @@ export function ChatView({
                           ? 'بحث موثق في Google'
                           : 'Google Grounded'
                         : isAr
-                        ? 'وضع ذكي'
-                        : 'Smart Mode'}
+                        ? 'وضع ذكي RAG'
+                        : 'Smart RAG'}
                     </span>
                   </div>
                   <p className="text-sm sm:text-base leading-relaxed whitespace-pre-line">
@@ -1323,52 +1394,59 @@ export function ChatView({
             const isSpeaking = speakingMsgId === msg.id;
             const precedingQuery = findPrecedingUserPrompt(idx);
 
+            const tierCounts = msg.tierSummary
+              ? (Object.entries(msg.tierSummary).filter(([, v]) => (v ?? 0) > 0) as [
+                  EpistemologyTier,
+                  number,
+                ][])
+              : [];
+
             return (
               <article
                 key={msg.id}
                 data-testid="assistant-message-card"
-                className="rounded-xl border border-slate-200 dark:border-[#243B61] bg-white dark:bg-[#111E33] p-5 sm:p-6 space-y-5"
+                className="rounded-xl border border-[#E7E4DC] dark:border-emerald-900/60 bg-white dark:bg-[#0D1D17] p-5 sm:p-6 space-y-5"
               >
                 {/* Unboxed Zero-Pill Metadata Header */}
-                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 dark:border-[#243B61] pb-3.5">
+                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E7E4DC] dark:border-emerald-900/60 pb-3.5">
                   <div className="flex flex-wrap items-center gap-2 text-xs">
                     <span className={`font-semibold ${classMeta.toneClass}`}>{classMeta.label}</span>
                     {msg.searchUsed && (
                       <>
-                        <span aria-hidden="true" className="text-slate-400">·</span>
-                        <span className="text-[#B8860B] dark:text-[#E7C86B] font-medium">
+                        <span aria-hidden="true" className="text-[#78716C]">·</span>
+                        <span className="text-[#B68D40] dark:text-[#E5C76B] font-medium">
                           {isAr ? 'مدعوم ببحث Google' : 'Google Grounded'}
                         </span>
                       </>
                     )}
                     {msg.modelUsed && (
                       <>
-                        <span aria-hidden="true" className="text-slate-400">·</span>
-                        <span className="font-mono-tabular text-slate-500 dark:text-slate-400">
+                        <span aria-hidden="true" className="text-[#78716C]">·</span>
+                        <span className="font-mono-tabular text-[#57534E] dark:text-[#D6D3CD]">
                           {msg.modelUsed}
                         </span>
                       </>
                     )}
                     {typeof msg.ttftMs === 'number' && (
                       <>
-                        <span aria-hidden="true" className="text-slate-400">·</span>
-                        <span className="font-mono-tabular text-slate-500 dark:text-slate-400">
+                        <span aria-hidden="true" className="text-[#78716C]">·</span>
+                        <span className="font-mono-tabular text-[#57534E] dark:text-[#D6D3CD]">
                           TTFT {msg.ttftMs}ms
                         </span>
                       </>
                     )}
                     {typeof msg.latencyMs === 'number' && (
                       <>
-                        <span aria-hidden="true" className="text-slate-400">·</span>
-                        <span className="font-mono-tabular text-slate-500 dark:text-slate-400">
+                        <span aria-hidden="true" className="text-[#78716C]">·</span>
+                        <span className="font-mono-tabular text-[#57534E] dark:text-[#D6D3CD]">
                           {msg.latencyMs}ms
                         </span>
                       </>
                     )}
                     {msg.cached && (
                       <>
-                        <span aria-hidden="true" className="text-slate-400">·</span>
-                        <span className="text-emerald-700 dark:text-emerald-300 font-medium">
+                        <span aria-hidden="true" className="text-[#78716C]">·</span>
+                        <span className="text-[#047857] dark:text-[#6EE7B7] font-medium">
                           {isAr ? 'مخزن مؤقتاً' : 'Cached'}
                         </span>
                       </>
@@ -1381,7 +1459,7 @@ export function ChatView({
                       type="button"
                       onClick={() => handleToggleSpeak(msg)}
                       disabled={!msg.content}
-                      className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium rounded-lg border border-slate-200 dark:border-[#2A426B] text-[#0F294A] dark:text-slate-200 hover:border-[#C9A227] disabled:opacity-40 cursor-pointer"
+                      className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium rounded-lg border border-[#E7E4DC] dark:border-emerald-800 text-[#064E3B] dark:text-[#F5F2EA] hover:border-[#B68D40] disabled:opacity-40 cursor-pointer"
                     >
                       {isSpeaking ? (
                         <VolumeX className="w-3.5 h-3.5 text-red-600" />
@@ -1403,7 +1481,7 @@ export function ChatView({
                       type="button"
                       onClick={() => void handleCopyMessage(msg)}
                       disabled={!msg.content}
-                      className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium rounded-lg border border-slate-200 dark:border-[#2A426B] text-[#0F294A] dark:text-slate-200 hover:border-[#C9A227] disabled:opacity-40 cursor-pointer"
+                      className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium rounded-lg border border-[#E7E4DC] dark:border-emerald-800 text-[#064E3B] dark:text-[#F5F2EA] hover:border-[#B68D40] disabled:opacity-40 cursor-pointer"
                     >
                       {copiedId === msg.id ? (
                         <Check className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-300" />
@@ -1425,7 +1503,7 @@ export function ChatView({
                       <button
                         type="button"
                         onClick={() => void runStreamingQuery(precedingQuery, msg.mode)}
-                        className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium rounded-lg border border-slate-200 dark:border-[#2A426B] text-[#0F294A] dark:text-slate-200 hover:border-[#C9A227] cursor-pointer"
+                        className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium rounded-lg border border-[#E7E4DC] dark:border-emerald-800 text-[#064E3B] dark:text-[#F5F2EA] hover:border-[#B68D40] cursor-pointer"
                       >
                         <RefreshCw className="w-3.5 h-3.5" />
                         <span>{isAr ? 'إعادة التوليد' : 'Regenerate'}</span>
@@ -1437,7 +1515,7 @@ export function ChatView({
                         type="button"
                         onClick={() => void handleSaveToWorkspace(msg, idx)}
                         disabled={savedIds.has(msg.id)}
-                        className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium rounded-lg border border-slate-200 dark:border-[#2A426B] text-[#0F294A] dark:text-slate-200 hover:border-[#C9A227] disabled:opacity-50 cursor-pointer"
+                        className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium rounded-lg border border-[#E7E4DC] dark:border-emerald-800 text-[#064E3B] dark:text-[#F5F2EA] hover:border-[#B68D40] disabled:opacity-50 cursor-pointer"
                       >
                         <BookmarkPlus className="w-3.5 h-3.5" />
                         <span>{savedIds.has(msg.id) ? t.savedBookmark : t.saveBookmark}</span>
@@ -1447,32 +1525,133 @@ export function ChatView({
                 </div>
 
                 {/* Streaming / Final Answer Content */}
-                <div className="p-4 sm:p-5 rounded-lg bg-[#FAF8F3] dark:bg-[#0C1729] border border-slate-200/80 dark:border-[#1E3254]">
+                <div className="p-4 sm:p-5 rounded-lg bg-[#FAF8F3] dark:bg-[#07130F] border border-[#E7E4DC] dark:border-emerald-900/50">
                   {msg.content ? (
                     renderSafeMarkdown(msg.content, isStreamingThis)
                   ) : (
-                    <p className="text-sm text-slate-500 dark:text-slate-400">
+                    <p className="text-sm text-[#57534E] dark:text-[#D6D3CD]">
                       {msg.mode === 'google_grounded'
                         ? isAr
-                          ? 'جاري البحث المؤسس في Google وتنسيق المصادر...'
-                          : 'Running live Google Search grounding and verifying sources...'
+                          ? 'جاري البحث المؤسس في المكتبة التراثية وGoogle وتنسيق المصادر...'
+                          : 'Running Heritage RAG & Google Search grounding...'
                         : isAr
-                        ? 'جاري صياغة الإجابة الموثقة...'
-                        : 'Streaming grounded response...'}
+                        ? 'جاري استرجاع الصفحات التراثية وصياغة الإجابة الموثقة...'
+                        : 'Retrieving cited heritage pages and streaming response...'}
                     </p>
                   )}
                 </div>
 
                 {aiNotesByMsgId[msg.id] && (
-                  <p className="text-xs text-slate-500 dark:text-slate-400">
+                  <p className="text-xs text-[#57534E] dark:text-[#D6D3CD]">
                     {aiNotesByMsgId[msg.id]}
                   </p>
+                )}
+
+                {/* 5-Tier Epistemological Breakdown */}
+                {tierCounts.length > 0 && (
+                  <div className="text-xs text-[#57534E] dark:text-[#D6D3CD] flex flex-wrap items-center gap-x-3 gap-y-1 border-s-2 border-[#B68D40] ps-3">
+                    <span className="font-semibold text-[#064E3B] dark:text-[#E5C76B]">
+                      {isAr ? 'التصنيف المعرفي للمراجع:' : 'Epistemological Source Tiers:'}
+                    </span>
+                    {tierCounts.map(([tierKey, count]) => {
+                      const tierMeta = getEpistemologyTierLabel(tierKey, lang);
+                      return (
+                        <span key={tierKey} className={tierMeta.badgeTone}>
+                          {tierMeta.label} ({count})
+                        </span>
+                      );
+                    })}
+                  </div>
+                )}
+
+                {/* Library RAG Citations with Direct Deep-Link into BookReaderView */}
+                {msg.libraryHits && msg.libraryHits.length > 0 && (
+                  <div className="space-y-3 pt-1" data-testid="chat-library-citations">
+                    <h3 className="text-xs font-bold text-[#064E3B] dark:text-[#E5C76B] flex items-center gap-1.5">
+                      <BookOpen className="w-4 h-4 text-[#B68D40]" />
+                      <span>
+                        {isAr
+                          ? `الإحالات الموثقة من المكتبة الإسلامية (${msg.libraryHits.length})`
+                          : `Library RAG Citations (${msg.libraryHits.length})`}
+                      </span>
+                    </h3>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                      {msg.libraryHits.map((hit) => {
+                        const tierMeta = getEpistemologyTierLabel(hit.epistemologyTier, lang);
+                        return (
+                          <div
+                            key={hit.hitId}
+                            className="p-3.5 rounded-xl border border-[#E7E4DC] dark:border-emerald-900/60 bg-[#FAF8F3] dark:bg-[#091812] flex flex-col justify-between gap-2.5"
+                          >
+                            <div className="space-y-1.5">
+                              <div className="flex flex-wrap items-center justify-between gap-2">
+                                <span className={`text-[11px] font-semibold ${tierMeta.badgeTone}`}>
+                                  {tierMeta.label}
+                                </span>
+                                <span className="text-[11px] font-mono-tabular text-[#57534E] dark:text-[#D6D3CD]">
+                                  {hit.sourceType === 'research_paper'
+                                    ? isAr
+                                      ? 'بحث أكاديمي محكم'
+                                      : 'Peer-Reviewed Paper'
+                                    : isAr
+                                    ? `المجلد ${hit.volumeNumber} · صفحة ${hit.pageNumber}`
+                                    : `Vol. ${hit.volumeNumber} · Page ${hit.pageNumber}`}
+                                </span>
+                              </div>
+                              <p className="text-xs font-bold text-[#064E3B] dark:text-white">
+                                {hit.bookTitle}
+                              </p>
+                              <p className="text-[11px] text-[#57534E] dark:text-[#D6D3CD]">
+                                {hit.author} · {hit.edition}
+                              </p>
+                              <p className="text-xs text-[#1C1917] dark:text-[#F5F2EA] line-clamp-2 leading-relaxed border-s-2 border-[#B68D40]/60 ps-2">
+                                {hit.excerpt}
+                              </p>
+                            </div>
+                            <div className="flex flex-wrap items-center gap-3 pt-1">
+                              {hit.sourceType === 'book_page' && onOpenReader ? (
+                                <button
+                                  type="button"
+                                  data-testid={`open-source-reader-${hit.bookSlug}-p${hit.pageNumber}`}
+                                  onClick={() => onOpenReader(hit.bookSlug, hit.pageNumber)}
+                                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg bg-[#064E3B] hover:bg-[#047857] text-white cursor-pointer"
+                                >
+                                  <BookOpen className="w-3.5 h-3.5" />
+                                  <span>{isAr ? 'فتح المصدر الأصلي' : 'Open Source Page'}</span>
+                                </button>
+                              ) : (
+                                onOpenResearch && (
+                                  <button
+                                    type="button"
+                                    onClick={() => onOpenResearch(hit.bookTitle)}
+                                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg bg-[#064E3B] hover:bg-[#047857] text-white cursor-pointer"
+                                  >
+                                    <FileText className="w-3.5 h-3.5" />
+                                    <span>{isAr ? 'فتح في مركز البحوث' : 'Open in Research Center'}</span>
+                                  </button>
+                                )
+                              )}
+                              {hit.sourceType === 'book_page' && onOpenBook && (
+                                <button
+                                  type="button"
+                                  onClick={() => onOpenBook(hit.bookSlug)}
+                                  className="text-xs font-medium text-[#8C6A2A] dark:text-[#E5C76B] hover:underline cursor-pointer"
+                                >
+                                  {isAr ? 'بطاقة الكتاب' : 'Book Details'}
+                                </button>
+                              )}
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
                 )}
 
                 {/* Grounded Sources Links Panel */}
                 {msg.sources.length > 0 && (
                   <div className="space-y-2.5">
-                    <h3 className="text-xs font-semibold text-[#0F294A] dark:text-[#E7C86B]">
+                    <h3 className="text-xs font-semibold text-[#064E3B] dark:text-[#E5C76B]">
                       {isAr
                         ? `المصادر والروابط المستشهد بها (${msg.sources.length})`
                         : `Cited References & Grounded Links (${msg.sources.length})`}
@@ -1486,17 +1665,17 @@ export function ChatView({
                             href={src.url}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="p-3 rounded-lg border border-slate-200 dark:border-[#243B61] bg-[#FBFBF8] dark:bg-[#0D1A2D] hover:border-[#C9A227] transition-colors flex items-start justify-between gap-2"
+                            className="p-3 rounded-lg border border-[#E7E4DC] dark:border-emerald-900/60 bg-[#FAF8F3] dark:bg-[#091812] hover:border-[#B68D40] transition-colors flex items-start justify-between gap-2"
                           >
                             <div className="min-w-0 space-y-0.5">
-                              <p className="text-xs font-semibold text-[#0F294A] dark:text-white truncate">
+                              <p className="text-xs font-semibold text-[#064E3B] dark:text-white truncate">
                                 {src.title}
                               </p>
-                              <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
+                              <p className="text-[11px] text-[#57534E] dark:text-[#D6D3CD] truncate">
                                 {src.siteName} · <span className={srcClass.toneClass}>{srcClass.label}</span>
                               </p>
                             </div>
-                            <ExternalLink className="w-3.5 h-3.5 text-[#B8860B] shrink-0 mt-0.5" />
+                            <ExternalLink className="w-3.5 h-3.5 text-[#B68D40] shrink-0 mt-0.5" />
                           </a>
                         );
                       })}
@@ -1506,8 +1685,8 @@ export function ChatView({
 
                 {/* Matched Knowledge Base Evidence Cards */}
                 {msg.kbEntries && msg.kbEntries.length > 0 && (
-                  <details className="pt-2 border-t border-slate-200 dark:border-[#243B61]">
-                    <summary className="text-xs font-semibold text-[#0F294A] dark:text-[#E7C86B] cursor-pointer select-none py-1">
+                  <details className="pt-2 border-t border-[#E7E4DC] dark:border-emerald-900/60">
+                    <summary className="text-xs font-semibold text-[#064E3B] dark:text-[#E5C76B] cursor-pointer select-none py-1">
                       {isAr
                         ? `عرض الشواهد النصية من قاعدة المعرفة (${msg.kbEntries.length})`
                         : `View Curated Knowledge Base Evidences (${msg.kbEntries.length})`}
@@ -1529,9 +1708,9 @@ export function ChatView({
 
                 {/* Bottom Row: Feedback & Cross-Module Navigation */}
                 {!isStreamingThis && msg.content && (
-                  <div className="pt-3 border-t border-slate-200 dark:border-[#243B61] flex flex-wrap items-center justify-between gap-3">
+                  <div className="pt-3 border-t border-[#E7E4DC] dark:border-emerald-900/60 flex flex-wrap items-center justify-between gap-3">
                     <div className="flex items-center gap-2 text-xs">
-                      <span className="text-slate-500 dark:text-slate-400">
+                      <span className="text-[#57534E] dark:text-[#D6D3CD]">
                         {isAr ? 'تقييم الدقة:' : 'Rate Accuracy:'}
                       </span>
                       <button
@@ -1539,8 +1718,8 @@ export function ChatView({
                         onClick={() => void handleFeedback(msg, 'helpful')}
                         className={`inline-flex items-center gap-1 px-2.5 py-1 rounded border cursor-pointer ${
                           feedbackSent[msg.id] === 'helpful'
-                            ? 'border-[#0F294A] bg-[#0F294A] text-white'
-                            : 'border-slate-200 dark:border-[#2A426B] text-slate-600 dark:text-slate-300'
+                            ? 'border-[#064E3B] bg-[#064E3B] text-white'
+                            : 'border-[#E7E4DC] dark:border-emerald-800 text-[#57534E] dark:text-[#D6D3CD]'
                         }`}
                       >
                         <ThumbsUp className="w-3 h-3" />
@@ -1551,8 +1730,8 @@ export function ChatView({
                         onClick={() => void handleFeedback(msg, 'needs_review')}
                         className={`inline-flex items-center gap-1 px-2.5 py-1 rounded border cursor-pointer ${
                           feedbackSent[msg.id] === 'needs_review'
-                            ? 'border-[#B8860B] bg-[#B8860B] text-white'
-                            : 'border-slate-200 dark:border-[#2A426B] text-slate-600 dark:text-slate-300'
+                            ? 'border-[#B68D40] bg-[#B68D40] text-white'
+                            : 'border-[#E7E4DC] dark:border-emerald-800 text-[#57534E] dark:text-[#D6D3CD]'
                         }`}
                       >
                         <ThumbsDown className="w-3 h-3" />
@@ -1565,7 +1744,7 @@ export function ChatView({
                         <button
                           type="button"
                           onClick={onOpenComparative}
-                          className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium rounded border border-slate-200 dark:border-[#2A426B] text-slate-700 dark:text-slate-200 hover:border-[#C9A227] cursor-pointer"
+                          className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium rounded border border-[#E7E4DC] dark:border-emerald-800 text-[#1C1917] dark:text-[#F5F2EA] hover:border-[#B68D40] cursor-pointer"
                         >
                           <Scale className="w-3.5 h-3.5" />
                           <span>{t.tabComparative}</span>
@@ -1575,7 +1754,7 @@ export function ChatView({
                         <button
                           type="button"
                           onClick={() => onOpenResearch(precedingQuery)}
-                          className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium rounded border border-slate-200 dark:border-[#2A426B] text-slate-700 dark:text-slate-200 hover:border-[#C9A227] cursor-pointer"
+                          className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium rounded border border-[#E7E4DC] dark:border-emerald-800 text-[#1C1917] dark:text-[#F5F2EA] hover:border-[#B68D40] cursor-pointer"
                         >
                           <FileText className="w-3.5 h-3.5" />
                           <span>{isAr ? 'تقرير بحثي' : 'Research Report'}</span>

@@ -9,13 +9,17 @@
     --font-quran: 'Amiri', 'Traditional Arabic', Georgia, serif;
     --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
 
-    --eissa-ivory: #FBFBF8;
-    --eissa-ivory-soft: #FAF8F3;
-    --eissa-royal: #0F294A;
-    --eissa-royal-hover: #143461;
-    --eissa-gold: #B8860B;
-    --eissa-gold-bright: #C9A227;
-    --eissa-surface-muted: #F2F3F7;
+    /* EISSA ISLAMIC KNOWLEDGE DESIGN SYSTEM */
+    --eissa-emerald: #064E3B;
+    --eissa-emerald-hover: #047857;
+    --eissa-forest: #022C22;
+    --eissa-gold: #B68D40;
+    --eissa-gold-bright: #D4AF37;
+    --eissa-ivory: #FAF8F3;
+    --eissa-ivory-card: #FFFFFF;
+    --eissa-warm-gray: #E7E4DC;
+    --eissa-warm-muted: #F1EFE9;
+    --eissa-ink: #1C1917;
   }
 
   html[dir="rtl"] body {
@@ -49,24 +53,33 @@ html[dir="rtl"] .font-display-editorial {
   font-variant-numeric: tabular-nums;
 }
 
-/* Subtle architectural lattice motif in Royal Blue & Muted Gold */
+/* Subtle Islamic Geometric Lattice Motif in Emerald Green & Antique Gold */
 .islamic-lattice-bg {
-  background-image: radial-gradient(circle at 1px 1px, rgba(15, 41, 74, 0.06) 1px, transparent 0);
-  background-size: 28px 28px;
+  background-image:
+    radial-gradient(circle at 1px 1px, rgba(6, 78, 59, 0.055) 1px, transparent 0),
+    radial-gradient(circle at 15px 15px, rgba(182, 141, 64, 0.045) 1px, transparent 0);
+  background-size: 30px 30px;
 }
 
 .dark .islamic-lattice-bg {
-  background-image: radial-gradient(circle at 1px 1px, rgba(201, 162, 39, 0.09) 1px, transparent 0);
+  background-image:
+    radial-gradient(circle at 1px 1px, rgba(212, 175, 55, 0.085) 1px, transparent 0),
+    radial-gradient(circle at 15px 15px, rgba(16, 185, 129, 0.05) 1px, transparent 0);
 }
 
 .eissa-glass {
-  background: rgba(251, 251, 248, 0.88);
-  backdrop-filter: blur(12px);
+  background: rgba(250, 248, 243, 0.90);
+  backdrop-filter: blur(14px);
 }
 
 .dark .eissa-glass {
-  background: rgba(17, 30, 51, 0.86);
-  backdrop-filter: blur(12px);
+  background: rgba(7, 19, 15, 0.88);
+  backdrop-filter: blur(14px);
+}
+
+/* Smooth architectural ornamental border accents */
+.islamic-gold-rule {
+  background: linear-gradient(90deg, transparent, rgba(182, 141, 64, 0.45), transparent);
 }
 
 @keyframes eissa-ticker-rtl {

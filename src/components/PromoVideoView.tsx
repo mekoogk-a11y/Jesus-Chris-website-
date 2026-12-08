@@ -247,10 +247,10 @@ export function PromoVideoView({ lang, theme, onNavigateSupport }: PromoVideoVie
   return (
     <div className="space-y-8">
       {/* Official Ready-to-Watch & Download Showcase Video */}
-      <section className="rounded-xl border border-[#C9A227]/40 bg-white dark:bg-[#111E33] p-6 sm:p-8 space-y-6">
+      <section className="rounded-xl border border-[#B68D40]/40 bg-white dark:bg-[#0D1D17] p-6 sm:p-8 space-y-6">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="space-y-2 max-w-2xl">
-            <div className="inline-flex items-center gap-2 text-xs font-semibold text-[#B8860B] dark:text-[#E7C86B]">
+            <div className="inline-flex items-center gap-2 text-xs font-semibold text-[#B68D40] dark:text-[#E5C76B]">
               <Film className="w-4 h-4 shrink-0" />
               <span>
                 {isAr
@@ -258,12 +258,12 @@ export function PromoVideoView({ lang, theme, onNavigateSupport }: PromoVideoVie
                   : 'Official Showcase Video · Sudanese Arabic Promotional Voiceover'}
               </span>
             </div>
-            <h1 className="font-display-editorial text-2xl sm:text-3xl font-bold text-[#0F294A] dark:text-[#F1F4FA]">
+            <h1 className="font-display-editorial text-2xl sm:text-3xl font-bold text-[#064E3B] dark:text-[#F5F2EA]">
               {isAr
                 ? 'فيديو تعريفي بموقع المسيح عليه السلام وأقسامه وطريقة المساهمة'
                 : 'Al-Masih (AS) Website Showcase & Contribution Guide'}
             </h1>
-            <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+            <p className="text-sm text-[#57534E] dark:text-[#D6D3CD] leading-relaxed">
               {isAr
                 ? 'شاهد أو نزّل الفيديو الترويجي الذي يعرض اسم الموقع، الأقسام الاثني عشر، المحادثة المعرفية الذكية، وطريقة المساهمة الطوعية عبر بنك الخرطوم (2813955) بصوت إعلاني حماسي بالعامية السودانية.'
                 : 'Watch or download the promotional HD video showcasing Al-Masih (AS) Website, its 12 modules, live AI chat, and Bank of Khartoum (2813955) voluntary contribution guide with Sudanese Arabic voiceover.'}
@@ -276,16 +276,16 @@ export function PromoVideoView({ lang, theme, onNavigateSupport }: PromoVideoVie
                 href="/media/al-masih-promo.mp4"
                 download="al-masih-promo.mp4"
                 data-testid="download-official-promo-btn"
-                className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-semibold rounded-lg bg-[#0F294A] hover:bg-[#143461] text-white transition-colors whitespace-nowrap"
+                className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-semibold rounded-lg bg-[#064E3B] hover:bg-[#047857] text-white transition-colors whitespace-nowrap"
               >
-                <Download className="w-4 h-4 text-[#E7C86B]" />
+                <Download className="w-4 h-4 text-[#E5C76B]" />
                 <span>{isAr ? 'تنزيل الفيديو (MP4)' : 'Download Video (MP4)'}</span>
               </a>
             )}
             <button
               type="button"
               onClick={onNavigateSupport}
-              className="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-medium rounded-lg border border-[#C9A227]/60 text-[#0F294A] dark:text-[#E7C86B] hover:bg-[#FAF6EA] dark:hover:bg-[#162742] transition-colors whitespace-nowrap cursor-pointer"
+              className="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-medium rounded-lg border border-[#B68D40]/60 text-[#064E3B] dark:text-[#E5C76B] hover:bg-[#FAF6EA] dark:hover:bg-[#10261D] transition-colors whitespace-nowrap cursor-pointer"
             >
               <HeartHandshake className="w-4 h-4" />
               <span>{isAr ? 'صفحة المساهمة' : 'Support Page'}</span>
@@ -294,20 +294,20 @@ export function PromoVideoView({ lang, theme, onNavigateSupport }: PromoVideoVie
         </div>
 
         {officialAvailable ? (
-          <div className="rounded-xl overflow-hidden border border-slate-200 dark:border-[#243B61] bg-[#0A1322]">
+          <div className="rounded-xl overflow-hidden border border-[#E7E4DC] dark:border-emerald-900/60 bg-[#07130F]">
             <video
               controls
               playsInline
               preload="metadata"
-              poster="/src/assets/images/hero_islamic_library_1796624028466.jpg"
+              poster="/src/assets/images/hero_emerald_library_1796642978076.jpg"
               src="/media/al-masih-promo.mp4"
               onError={() => setOfficialAvailable(false)}
               data-testid="official-promo-video-player"
-              className="w-full aspect-video max-h-[540px] object-contain bg-[#0A1322]"
+              className="w-full aspect-video max-h-[540px] object-contain bg-[#07130F]"
             />
           </div>
         ) : (
-          <div className="rounded-lg border border-slate-200 dark:border-[#243B61] bg-[#FAF8F3] dark:bg-[#0D1A2D] p-5 text-sm text-slate-700 dark:text-slate-300">
+          <div className="rounded-lg border border-[#E7E4DC] dark:border-emerald-900/60 bg-[#FAF8F3] dark:bg-[#091812] p-5 text-sm text-[#57534E] dark:text-[#D6D3CD]">
             {isAr
               ? 'يمكنك توليد الفيديو الترويجي وتنزيله مباشرة من استوديو التوليد بالأسفل.'
               : 'Use the Interactive Video Generator Studio below to render and download your video.'}
@@ -319,15 +319,15 @@ export function PromoVideoView({ lang, theme, onNavigateSupport }: PromoVideoVie
           {PROMO_VIDEO_SCENES.map((scene) => (
             <div
               key={scene.id}
-              className="p-4 rounded-lg border border-slate-200 dark:border-[#243B61] bg-[#FBFBF8] dark:bg-[#0D1A2D] space-y-1.5"
+              className="p-4 rounded-lg border border-[#E7E4DC] dark:border-emerald-900/60 bg-[#FAF8F3] dark:bg-[#091812] space-y-1.5"
             >
-              <p className="text-xs font-mono-tabular font-semibold text-[#B8860B] dark:text-[#E7C86B]">
+              <p className="text-xs font-mono-tabular font-semibold text-[#B68D40] dark:text-[#E5C76B]">
                 {scene.indexLabel}
               </p>
-              <h2 className="text-sm font-bold text-[#0F294A] dark:text-white">
+              <h2 className="text-sm font-bold text-[#064E3B] dark:text-white">
                 {isAr ? scene.titleAr : scene.titleEn}
               </h2>
-              <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed line-clamp-3">
+              <p className="text-xs text-[#57534E] dark:text-[#D6D3CD] leading-relaxed line-clamp-3">
                 {isAr ? scene.subtitleAr : scene.subtitleEn}
               </p>
             </div>
@@ -336,22 +336,22 @@ export function PromoVideoView({ lang, theme, onNavigateSupport }: PromoVideoVie
       </section>
 
       {/* Interactive Custom Sudanese Voiceover & HD Video Generator Studio */}
-      <section className="rounded-xl border border-slate-200 dark:border-[#243B61] bg-white dark:bg-[#111E33] p-6 sm:p-8 space-y-6">
-        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 dark:border-[#243B61] pb-4">
+      <section className="rounded-xl border border-[#E7E4DC] dark:border-emerald-900/60 bg-white dark:bg-[#0D1D17] p-6 sm:p-8 space-y-6">
+        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#E7E4DC] dark:border-emerald-900/60 pb-4">
           <div>
-            <h2 className="font-display-editorial text-xl sm:text-2xl font-bold text-[#0F294A] dark:text-[#F1F4FA]">
+            <h2 className="font-display-editorial text-xl sm:text-2xl font-bold text-[#064E3B] dark:text-[#F5F2EA]">
               {isAr
                 ? 'استوديو توليد فيديو مخصص بالصوت الإعلاني السوداني'
                 : 'Custom Sudanese Voiceover & Promo Video Generator'}
             </h2>
-            <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 mt-1">
+            <p className="text-xs sm:text-sm text-[#57534E] dark:text-[#D6D3CD] mt-1">
               {isAr
                 ? 'عدّل النص الإعلاني واختر نبرة صوت الرجل السوداني الحماسية ثم ولّد فيديو جديداً قابلاً للتنزيل.'
                 : 'Customize the promotional script, generate male Sudanese Gemini voiceover audio, and export a downloadable HD video.'}
             </p>
           </div>
 
-          <div className="flex items-center gap-2 text-xs text-[#0F294A] dark:text-[#E7C86B] font-semibold">
+          <div className="flex items-center gap-2 text-xs text-[#064E3B] dark:text-[#E5C76B] font-semibold">
             <Landmark className="w-4 h-4" />
             <span>
               {isAr
@@ -368,7 +368,7 @@ export function PromoVideoView({ lang, theme, onNavigateSupport }: PromoVideoVie
               <div>
                 <label
                   htmlFor="promo-dialect-select"
-                  className="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1"
+                  className="block text-xs font-medium text-[#57534E] dark:text-[#D6D3CD] mb-1"
                 >
                   {isAr ? 'أسلوب النص واللهجة' : 'Script Style & Dialect'}
                 </label>
@@ -376,7 +376,7 @@ export function PromoVideoView({ lang, theme, onNavigateSupport }: PromoVideoVie
                   id="promo-dialect-select"
                   value={dialect}
                   onChange={(e) => handleDialectChange(e.target.value as PromoDialectOption)}
-                  className="w-full px-3 py-2 text-xs sm:text-sm rounded-lg border border-slate-300 dark:border-[#2A426B] bg-white dark:bg-[#0A1322] text-[#0F1B2E] dark:text-white"
+                  className="w-full px-3 py-2 text-xs sm:text-sm rounded-lg border border-[#E7E4DC] dark:border-emerald-800 bg-[#FAF8F3] dark:bg-[#07130F] text-[#1C1917] dark:text-white"
                 >
                   <option value="sudanese">
                     {isAr ? 'سودانية حماسية (إعلانية)' : 'Sudanese Arabic (Promotional)'}
@@ -391,7 +391,7 @@ export function PromoVideoView({ lang, theme, onNavigateSupport }: PromoVideoVie
               <div>
                 <label
                   htmlFor="promo-voice-select"
-                  className="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1"
+                  className="block text-xs font-medium text-[#57534E] dark:text-[#D6D3CD] mb-1"
                 >
                   {isAr ? 'صوت المعلّق (رجل)' : 'Male Voice Persona'}
                 </label>
@@ -399,7 +399,7 @@ export function PromoVideoView({ lang, theme, onNavigateSupport }: PromoVideoVie
                   id="promo-voice-select"
                   value={voiceName}
                   onChange={(e) => setVoiceName(e.target.value as PromoVoiceOption)}
-                  className="w-full px-3 py-2 text-xs sm:text-sm rounded-lg border border-slate-300 dark:border-[#2A426B] bg-white dark:bg-[#0A1322] text-[#0F1B2E] dark:text-white"
+                  className="w-full px-3 py-2 text-xs sm:text-sm rounded-lg border border-[#E7E4DC] dark:border-emerald-800 bg-[#FAF8F3] dark:bg-[#07130F] text-[#1C1917] dark:text-white"
                 >
                   <option value="Fenrir">
                     {isAr ? 'Fenrir — صوت رجل إعلاني حماسي' : 'Fenrir — Energetic Male'}
@@ -417,7 +417,7 @@ export function PromoVideoView({ lang, theme, onNavigateSupport }: PromoVideoVie
             <div>
               <label
                 htmlFor="promo-script-textarea"
-                className="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1"
+                className="block text-xs font-medium text-[#57534E] dark:text-[#D6D3CD] mb-1"
               >
                 {isAr ? 'نص التعليق الصوتي الإعلاني' : 'Promotional Voiceover Script'}
               </label>
@@ -429,7 +429,7 @@ export function PromoVideoView({ lang, theme, onNavigateSupport }: PromoVideoVie
                   setScriptText(e.target.value);
                   setAudioBase64(null);
                 }}
-                className="w-full p-3 text-sm leading-relaxed rounded-lg border border-slate-300 dark:border-[#2A426B] bg-white dark:bg-[#0A1322] text-[#0F1B2E] dark:text-white"
+                className="w-full p-3 text-sm leading-relaxed rounded-lg border border-[#E7E4DC] dark:border-emerald-800 bg-[#FAF8F3] dark:bg-[#07130F] text-[#1C1917] dark:text-white"
               />
             </div>
 
@@ -439,7 +439,7 @@ export function PromoVideoView({ lang, theme, onNavigateSupport }: PromoVideoVie
                 disabled={audioLoading || rendering || scriptText.trim().length < 10}
                 onClick={() => void generateVoiceover()}
                 data-testid="generate-sudanese-voice-btn"
-                className="inline-flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-semibold rounded-lg border border-[#0F294A] dark:border-[#C9A227] text-[#0F294A] dark:text-[#E7C86B] hover:bg-[#FAF6EA] dark:hover:bg-[#162742] disabled:opacity-50 cursor-pointer"
+                className="inline-flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-semibold rounded-lg border border-[#064E3B] dark:border-[#B68D40] text-[#064E3B] dark:text-[#E5C76B] hover:bg-[#FAF6EA] dark:hover:bg-[#10261D] disabled:opacity-50 cursor-pointer"
               >
                 {audioLoading ? (
                   <Loader2 className="w-4 h-4 animate-spin" />
@@ -458,17 +458,17 @@ export function PromoVideoView({ lang, theme, onNavigateSupport }: PromoVideoVie
               </button>
 
               {audioUrl && (
-                <div className="p-3 rounded-lg border border-[#C9A227]/40 bg-[#FAF8F3] dark:bg-[#0C1729] space-y-2">
-                  <div className="flex items-center justify-between text-xs text-slate-600 dark:text-slate-300">
+                <div className="p-3 rounded-lg border border-[#B68D40]/40 bg-[#FAF8F3] dark:bg-[#07130F] space-y-2">
+                  <div className="flex items-center justify-between text-xs text-[#57534E] dark:text-[#D6D3CD]">
                     <span className="inline-flex items-center gap-1.5 font-medium">
-                      <Volume2 className="w-3.5 h-3.5 text-[#B8860B]" />
+                      <Volume2 className="w-3.5 h-3.5 text-[#B68D40]" />
                       {isAr ? 'الصوت الإعلاني جاهز' : 'Voiceover Ready'}
                       {audioModel ? ` · ${audioModel}` : ''}
                     </span>
                     <a
                       href={audioUrl}
                       download="al-masih-sudanese-voiceover.wav"
-                      className="text-[#0F294A] dark:text-[#E7C86B] font-semibold hover:underline"
+                      className="text-[#064E3B] dark:text-[#E5C76B] font-semibold hover:underline"
                     >
                       {isAr ? 'تنزيل الصوت (WAV)' : 'Download WAV'}
                     </a>
@@ -482,12 +482,12 @@ export function PromoVideoView({ lang, theme, onNavigateSupport }: PromoVideoVie
                 disabled={rendering || audioLoading || scriptText.trim().length < 10}
                 onClick={() => void handleGenerateCustomVideo(true)}
                 data-testid="generate-custom-video-btn"
-                className="inline-flex items-center justify-center gap-2 px-4 py-3 text-sm font-semibold rounded-lg bg-[#0F294A] hover:bg-[#143461] text-white disabled:opacity-50 transition-colors cursor-pointer"
+                className="inline-flex items-center justify-center gap-2 px-4 py-3 text-sm font-semibold rounded-lg bg-[#064E3B] hover:bg-[#047857] text-white disabled:opacity-50 transition-colors cursor-pointer"
               >
                 {rendering ? (
-                  <Loader2 className="w-4 h-4 animate-spin text-[#E7C86B]" />
+                  <Loader2 className="w-4 h-4 animate-spin text-[#E5C76B]" />
                 ) : (
-                  <Play className="w-4 h-4 text-[#E7C86B]" />
+                  <Play className="w-4 h-4 text-[#E5C76B]" />
                 )}
                 <span>
                   {rendering
@@ -502,13 +502,13 @@ export function PromoVideoView({ lang, theme, onNavigateSupport }: PromoVideoVie
 
               {rendering && (
                 <div className="space-y-1.5">
-                  <div className="w-full h-2 rounded-full bg-slate-200 dark:bg-[#1E293B] overflow-hidden">
+                  <div className="w-full h-2 rounded-full bg-[#E7E4DC] dark:bg-emerald-950 overflow-hidden">
                     <div
-                      className="h-full bg-[#C9A227] transition-all duration-200"
+                      className="h-full bg-[#B68D40] transition-all duration-200"
                       style={{ width: `${renderPct}%` }}
                     />
                   </div>
-                  <p className="text-xs text-slate-500 dark:text-slate-400 flex items-center justify-between">
+                  <p className="text-xs text-[#57534E] dark:text-[#D6D3CD] flex items-center justify-between">
                     <span>{renderSceneLabel}</span>
                     <span className="font-mono-tabular">{renderPct}%</span>
                   </p>
@@ -525,7 +525,7 @@ export function PromoVideoView({ lang, theme, onNavigateSupport }: PromoVideoVie
 
           {/* Canvas & Custom Rendered Video Preview Column */}
           <div className="lg:col-span-7 space-y-4">
-            <div className="rounded-xl overflow-hidden border border-slate-200 dark:border-[#243B61] bg-[#0A1322]">
+            <div className="rounded-xl overflow-hidden border border-[#E7E4DC] dark:border-emerald-900/60 bg-[#07130F]">
               {customVideoUrl ? (
                 <video
                   controls
@@ -533,20 +533,20 @@ export function PromoVideoView({ lang, theme, onNavigateSupport }: PromoVideoVie
                   preload="auto"
                   src={customVideoUrl}
                   data-testid="custom-promo-video-player"
-                  className="w-full aspect-video object-contain bg-[#0A1322]"
+                  className="w-full aspect-video object-contain bg-[#07130F]"
                 />
               ) : (
                 <canvas
                   ref={canvasRef}
                   data-testid="promo-studio-canvas"
-                  className="w-full aspect-video block bg-[#0A1322]"
+                  className="w-full aspect-video block bg-[#07130F]"
                 />
               )}
             </div>
 
             {customVideoUrl && (
-              <div className="flex flex-wrap items-center justify-between gap-3 p-4 rounded-lg border border-[#C9A227]/45 bg-[#FAF5E4] dark:bg-[#1B2A44]">
-                <span className="text-sm font-semibold text-[#0F294A] dark:text-[#F5E7B2]">
+              <div className="flex flex-wrap items-center justify-between gap-3 p-4 rounded-lg border border-[#B68D40]/45 bg-[#FAF6EA] dark:bg-[#091812]">
+                <span className="text-sm font-semibold text-[#064E3B] dark:text-[#E5C76B]">
                   {isAr
                     ? `تم توليد الفيديو بنجاح (${customVideoExt.toUpperCase()})!`
                     : `Custom Promo Video Ready (${customVideoExt.toUpperCase()})!`}
@@ -558,7 +558,7 @@ export function PromoVideoView({ lang, theme, onNavigateSupport }: PromoVideoVie
                       if (customVideoUrl) URL.revokeObjectURL(customVideoUrl);
                       setCustomVideoUrl(null);
                     }}
-                    className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium rounded-lg border border-[#0F294A]/25 text-[#0F294A] dark:text-white cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium rounded-lg border border-[#064E3B]/25 text-[#064E3B] dark:text-white cursor-pointer"
                   >
                     <RefreshCw className="w-3.5 h-3.5" />
                     <span>{isAr ? 'العودة للاستوديو' : 'Back to Studio'}</span>
@@ -567,9 +567,9 @@ export function PromoVideoView({ lang, theme, onNavigateSupport }: PromoVideoVie
                     href={customVideoUrl}
                     download={`al-masih-custom-promo.${customVideoExt}`}
                     data-testid="download-custom-promo-btn"
-                    className="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold rounded-lg bg-[#0F294A] hover:bg-[#143461] text-white"
+                    className="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold rounded-lg bg-[#064E3B] hover:bg-[#047857] text-white"
                   >
-                    <Download className="w-4 h-4 text-[#E7C86B]" />
+                    <Download className="w-4 h-4 text-[#E5C76B]" />
                     <span>
                       {isAr
                         ? `تنزيل الفيديو (${customVideoExt.toUpperCase()})`

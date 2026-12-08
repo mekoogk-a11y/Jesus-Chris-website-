@@ -64,6 +64,7 @@ import {
   handlePromoTranscodeRequest,
   handlePromoVoiceoverRequest,
 } from './api/promo-video.ts';
+import { registerLibraryRoutes } from './api/library.ts';
 
 const VALID_LANGUAGES = new Set<SupportedLanguage>(['ar', 'en', 'fr', 'es', 'tr', 'ur', 'id']);
 const VALID_EVIDENCE_TYPES = new Set(['quran', 'tafsir', 'hadith', 'history', 'paul', 'comparative']);
@@ -173,6 +174,9 @@ export async function createApp() {
     model: savedCfg.geminiModel,
     thinkingLevel: savedCfg.thinkingLevel,
   });
+
+  // Register Islamic Library A-G, Book Reader, Research Center & Dynamic Sitemap
+  registerLibraryRoutes(app, { requireAuth, requireRole });
 
   // Public health & safe integration summary
   app.get('/api/health', async (_req: Request, res: Response) => {
@@ -592,7 +596,7 @@ export async function createApp() {
   app.get(
     '/api/admin/integrations',
     requireAuth,
-    requireRole(['admin', 'researcher']),
+    requireRole(['admin', 'editor', 'researcher']),
     async (_req: AuthenticatedRequest, res: Response) => {
       const integrations = await collectAllIntegrationStatuses();
       res.json({ integrations });
@@ -602,7 +606,7 @@ export async function createApp() {
   app.post(
     '/api/admin/integrations/verify',
     requireAuth,
-    requireRole(['admin', 'researcher']),
+    requireRole(['admin', 'editor', 'researcher']),
     rateLimit('admin_verify', 12, 60_000),
     async (_req: AuthenticatedRequest, res: Response) => {
       const integrations = await verifyLiveIntegrations();
@@ -629,7 +633,7 @@ export async function createApp() {
   app.post(
     '/api/admin/knowledge',
     requireAuth,
-    requireRole(['admin', 'researcher']),
+    requireRole(['admin', 'editor', 'researcher']),
     rateLimit('admin_write', 30, 60_000),
     async (req: AuthenticatedRequest, res: Response) => {
       const body = req.body as Partial<KnowledgeEntry>;
@@ -682,7 +686,7 @@ export async function createApp() {
   app.put(
     '/api/admin/knowledge/:id',
     requireAuth,
-    requireRole(['admin', 'researcher']),
+    requireRole(['admin', 'editor', 'researcher']),
     rateLimit('admin_write', 30, 60_000),
     async (req: AuthenticatedRequest, res: Response) => {
       const id = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
@@ -757,7 +761,13 @@ export async function createApp() {
     async (req: AuthenticatedRequest, res: Response) => {
       const id = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
       const role = (req.body as { role?: unknown })?.role;
-      if (role !== 'admin' && role !== 'researcher' && role !== 'user') {
+      if (
+        role !== 'admin' &&
+        role !== 'editor' &&
+        role !== 'researcher' &&
+        role !== 'reader' &&
+        role !== 'user'
+      ) {
         return res.status(400).json({ error: 'Invalid role specified.', code: 'INVALID_ROLE' });
       }
       const updated = await updateUserRole(id, role);

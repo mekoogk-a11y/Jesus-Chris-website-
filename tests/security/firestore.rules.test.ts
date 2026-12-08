@@ -31,4 +31,7 @@ test('firestore.rules enforces bootstrapped admin mekoogk@gmail.com and strict R
   assert.match(rules, /match\s+\/AppSettings\/\{settingId\}/);
   assert.match(rules, /match\s+\/KnowledgeBase\/\{itemId\}/);
   assert.match(rules, /allow\s+list:\s*if\s+isAdmin\(\)/);
+  assert.match(rules, /'editor'/);
+  assert.match(rules, /'researcher'/);
+  assert.match(rules, /'reader'/);
 });

@@ -1,12 +1,19 @@
 import type { Request, Response } from 'express';
 import type { SupportedLanguage } from '../src/types/knowledge.ts';
-import { getAllKnowledgeEntries } from '../src/lib/integrations/localStore.ts';
+import {
+  getAllKnowledgeEntries,
+  getAllLibraryBooks,
+  getAllResearchPapers,
+} from '../src/lib/integrations/localStore.ts';
 import { detectQueryLanguage } from '../src/lib/agents/searchScoring.ts';
 import {
-  buildKnowledgeContextForGemini,
   getCombinedCuratedEntries,
   searchEissaKnowledge,
 } from '../src/services/EissaKnowledgeEngine.ts';
+import {
+  buildLibraryRagContextForGemini,
+  searchLibraryRag,
+} from '../src/lib/library/ragRetriever.ts';
 import { runGoogleGroundedResearch } from '../src/services/GoogleResearchEngine.ts';
 import type { ContextTurnInput } from '../src/services/GeminiService.ts';
 
@@ -33,10 +40,25 @@ export async function handleResearchRequest(req: Request, res: Response) {
     ? (body.history as ContextTurnInput[])
     : [];
 
-  const stored = await getAllKnowledgeEntries();
+  const [stored, books, papers] = await Promise.all([
+    getAllKnowledgeEntries(),
+    getAllLibraryBooks(),
+    getAllResearchPapers(),
+  ]);
   const combined = getCombinedCuratedEntries(stored);
   const kbHits = searchEissaKnowledge(combined, query, 5);
-  const kbContextJson = buildKnowledgeContextForGemini(kbHits, language);
+  const { hits: libraryHits, tierSummary } = searchLibraryRag({
+    query,
+    language,
+    books,
+    papers,
+    limit: 5,
+  });
+  const kbContextJson = buildLibraryRagContextForGemini(
+    libraryHits,
+    kbHits.map((h) => h.entry),
+    language
+  );
 
   const wantStream = body?.stream === true;
   const abortController = new AbortController();
@@ -47,7 +69,14 @@ export async function handleResearchRequest(req: Request, res: Response) {
     res.setHeader('Cache-Control', 'no-cache, no-transform');
     res.setHeader('Connection', 'keep-alive');
     res.flushHeaders?.();
-    res.write(`event: meta\ndata: ${JSON.stringify({ mode: 'google_grounded', kbEntries: kbHits.map((h) => h.entry) })}\n\n`);
+    res.write(
+      `event: meta\ndata: ${JSON.stringify({
+        mode: 'google_grounded',
+        kbEntries: kbHits.map((h) => h.entry),
+        libraryHits,
+        tierSummary,
+      })}\n\n`
+    );
   }
 
   const result = await runGoogleGroundedResearch({
@@ -65,7 +94,14 @@ export async function handleResearchRequest(req: Request, res: Response) {
 
   if (wantStream) {
     if (result.ok) {
-      res.write(`event: done\ndata: ${JSON.stringify({ ...result, kbEntries: kbHits.map((h) => h.entry) })}\n\n`);
+      res.write(
+        `event: done\ndata: ${JSON.stringify({
+          ...result,
+          kbEntries: kbHits.map((h) => h.entry),
+          libraryHits,
+          tierSummary,
+        })}\n\n`
+      );
     } else {
       res.write(
         `event: error\ndata: ${JSON.stringify({ code: result.errorCode || 'SEARCH_ERROR', message: result.errorMessage || 'Research search failed.' })}\n\n`
@@ -84,6 +120,8 @@ export async function handleResearchRequest(req: Request, res: Response) {
   return res.json({
     ...result,
     kbEntries: kbHits.map((h) => h.entry),
+    libraryHits,
+    tierSummary,
   });
 }
 

@@ -33,13 +33,13 @@ export class ErrorBoundary extends Component<Props, State> {
   render() {
     if (this.state.hasError) {
       return (
-        <div className="min-h-screen flex items-center justify-center p-6 bg-[#FBFBF8] dark:bg-[#0A1322] text-[#0F1B2E] dark:text-[#F1F4FA]">
-          <div className="max-w-lg w-full p-6 rounded-xl border border-[#C9A227]/40 bg-white dark:bg-[#111E33] shadow-sm space-y-4">
-            <div className="flex items-center gap-3 text-[#B8860B] dark:text-[#E7C86B]">
+        <div className="min-h-screen flex items-center justify-center p-6 bg-[#FAF8F3] dark:bg-[#07130F] text-[#1C1917] dark:text-[#F5F2EA]">
+          <div className="max-w-lg w-full p-6 rounded-xl border border-[#B68D40]/40 bg-white dark:bg-[#0D1D17] shadow-sm space-y-4">
+            <div className="flex items-center gap-3 text-[#B68D40] dark:text-[#E5C76B]">
               <AlertTriangle className="w-6 h-6 shrink-0" />
               <h1 className="text-lg font-bold">تعذر عرض هذا القسم — View Error</h1>
             </div>
-            <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed break-words">
+            <p className="text-sm text-[#57534E] dark:text-[#D6D3CD] leading-relaxed break-words">
               {this.state.message}
             </p>
             <button
@@ -48,7 +48,7 @@ export class ErrorBoundary extends Component<Props, State> {
                 this.setState({ hasError: false, message: '' });
                 window.location.reload();
               }}
-              className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium rounded-lg bg-[#0F294A] text-white hover:bg-[#143461] cursor-pointer"
+              className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium rounded-lg bg-[#064E3B] text-white hover:bg-[#047857] cursor-pointer"
             >
               <RotateCcw className="w-4 h-4" />
               <span>إعادة التحميل / Reload</span>

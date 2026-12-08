@@ -19,8 +19,8 @@ export default defineConfig(() => {
           short_name: 'المسيح عليه السلام',
           description:
             'منصة ذكاء اصطناعي معرفية متخصصة في المسيحية والكتاب المقدس والسياق التاريخي واللغوي والديني مع توثيق المصادر.',
-          theme_color: '#0F294A',
-          background_color: '#FBFBF8',
+          theme_color: '#064E3B',
+          background_color: '#FAF8F3',
           display: 'standalone',
           orientation: 'any',
           start_url: '/',
@@ -52,7 +52,7 @@ export default defineConfig(() => {
           maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
           globPatterns: ['**/*.{js,css,html,svg,png,ico,woff2}'],
           navigateFallback: '/index.html',
-          navigateFallbackDenylist: [/^\/api\//, /^\/media\//],
+          navigateFallbackDenylist: [/^\/api\//, /^\/media\//, /^\/sitemap\.xml$/],
           runtimeCaching: [
             {
               urlPattern: /^https:\/\/fonts\.(?:googleapis|gstatic)\.com\/.*/i,

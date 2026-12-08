@@ -16,7 +16,7 @@ export type VerificationGrade =
   | 'historical_primary'
   | 'academic_consensus';
 
-export type UserRole = 'admin' | 'researcher' | 'user';
+export type UserRole = 'admin' | 'editor' | 'researcher' | 'reader' | 'user';
 
 export interface LocalizedText {
   ar: string;

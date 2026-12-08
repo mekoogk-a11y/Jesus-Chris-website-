@@ -11,8 +11,18 @@ import type {
   DonationRecord,
   FeedbackRecord,
 } from '../../types/eissa.ts';
+import type {
+  AuthorProfile,
+  BookComment,
+  LibraryBook,
+  ReaderState,
+  ResearchPaper,
+  ResearchReviewStatus,
+} from '../../types/library.ts';
 import { KNOWLEDGE_ENTRIES } from '../knowledge/entries.ts';
 import { CHRISTIANITY_CONTEXT_ENTRIES } from '../knowledge/christianityEntries.ts';
+import { AUTHOR_PROFILES, CURATED_LIBRARY_BOOKS } from '../library/booksData.ts';
+import { CURATED_RESEARCH_PAPERS } from '../library/researchPapersData.ts';
 import { getPostgresPool } from './postgres.ts';
 
 export interface StoredUserRecord {
@@ -27,6 +37,14 @@ export interface StoredUserRecord {
 interface StoreData {
   customEntries: KnowledgeEntry[];
   deletedEntryIds: string[];
+  customBooks: LibraryBook[];
+  deletedBookIds: string[];
+  customAuthors: AuthorProfile[];
+  bookReadCounts: Record<string, number>;
+  customPapers: ResearchPaper[];
+  deletedPaperIds: string[];
+  bookComments: BookComment[];
+  readerStates: Record<string, ReaderState>;
   users: StoredUserRecord[];
   bookmarks: BookmarkItem[];
   chats: ChatHistoryItem[];
@@ -48,6 +66,14 @@ const DEFAULT_APP_CONFIG: AppConfigState = {
 const DEFAULT_DATA: StoreData = {
   customEntries: [],
   deletedEntryIds: [],
+  customBooks: [],
+  deletedBookIds: [],
+  customAuthors: [],
+  bookReadCounts: {},
+  customPapers: [],
+  deletedPaperIds: [],
+  bookComments: [],
+  readerStates: {},
   users: [],
   bookmarks: [],
   chats: [],
@@ -77,6 +103,20 @@ function readStore(): StoreData {
       memoryCache = {
         customEntries: Array.isArray(parsed.customEntries) ? parsed.customEntries : [],
         deletedEntryIds: Array.isArray(parsed.deletedEntryIds) ? parsed.deletedEntryIds : [],
+        customBooks: Array.isArray(parsed.customBooks) ? parsed.customBooks : [],
+        deletedBookIds: Array.isArray(parsed.deletedBookIds) ? parsed.deletedBookIds : [],
+        customAuthors: Array.isArray(parsed.customAuthors) ? parsed.customAuthors : [],
+        bookReadCounts:
+          parsed.bookReadCounts && typeof parsed.bookReadCounts === 'object'
+            ? parsed.bookReadCounts
+            : {},
+        customPapers: Array.isArray(parsed.customPapers) ? parsed.customPapers : [],
+        deletedPaperIds: Array.isArray(parsed.deletedPaperIds) ? parsed.deletedPaperIds : [],
+        bookComments: Array.isArray(parsed.bookComments) ? parsed.bookComments : [],
+        readerStates:
+          parsed.readerStates && typeof parsed.readerStates === 'object'
+            ? parsed.readerStates
+            : {},
         users: Array.isArray(parsed.users) ? parsed.users : [],
         bookmarks: Array.isArray(parsed.bookmarks) ? parsed.bookmarks : [],
         chats: Array.isArray(parsed.chats) ? parsed.chats : [],
@@ -184,6 +224,204 @@ export async function deleteKnowledgeEntry(id: string): Promise<boolean> {
   return true;
 }
 
+// =========================================================================
+// ISLAMIC HERITAGE LIBRARY & AUTHORS CRUD
+// =========================================================================
+export async function getAllLibraryBooks(): Promise<LibraryBook[]> {
+  const store = readStore();
+  const deletedSet = new Set(store.deletedBookIds);
+  const byId = new Map<string, LibraryBook>();
+
+  for (const base of CURATED_LIBRARY_BOOKS) {
+    if (!deletedSet.has(base.id)) {
+      const extraReads = store.bookReadCounts[base.id] ?? 0;
+      byId.set(base.id, { ...base, readCount: base.readCount + extraReads });
+    }
+  }
+  for (const custom of store.customBooks) {
+    if (!deletedSet.has(custom.id)) {
+      const extraReads = store.bookReadCounts[custom.id] ?? 0;
+      byId.set(custom.id, { ...custom, readCount: custom.readCount + extraReads });
+    }
+  }
+
+  return Array.from(byId.values());
+}
+
+export async function upsertLibraryBook(book: LibraryBook): Promise<LibraryBook> {
+  const store = readStore();
+  const filteredDeleted = store.deletedBookIds.filter((id) => id !== book.id);
+  const existingIdx = store.customBooks.findIndex((b) => b.id === book.id);
+  const nextCustom = [...store.customBooks];
+  if (existingIdx >= 0) {
+    nextCustom[existingIdx] = book;
+  } else {
+    nextCustom.unshift(book);
+  }
+  writeStore({ ...store, deletedBookIds: filteredDeleted, customBooks: nextCustom });
+  return book;
+}
+
+export async function deleteLibraryBook(id: string): Promise<boolean> {
+  const store = readStore();
+  const nextCustom = store.customBooks.filter((b) => b.id !== id);
+  const nextDeleted = Array.from(new Set([...store.deletedBookIds, id]));
+  writeStore({ ...store, customBooks: nextCustom, deletedBookIds: nextDeleted });
+  return true;
+}
+
+export async function incrementBookReadCount(bookId: string): Promise<number> {
+  const store = readStore();
+  const nextCount = (store.bookReadCounts[bookId] ?? 0) + 1;
+  writeStore({
+    ...store,
+    bookReadCounts: { ...store.bookReadCounts, [bookId]: nextCount },
+  });
+  return nextCount;
+}
+
+export async function getAllAuthorProfiles(): Promise<AuthorProfile[]> {
+  const store = readStore();
+  const byId = new Map<string, AuthorProfile>();
+  for (const a of AUTHOR_PROFILES) byId.set(a.id, a);
+  for (const a of store.customAuthors) byId.set(a.id, a);
+  return Array.from(byId.values());
+}
+
+export async function upsertAuthorProfile(author: AuthorProfile): Promise<AuthorProfile> {
+  const store = readStore();
+  const idx = store.customAuthors.findIndex((a) => a.id === author.id);
+  const next = [...store.customAuthors];
+  if (idx >= 0) next[idx] = author;
+  else next.unshift(author);
+  writeStore({ ...store, customAuthors: next });
+  return author;
+}
+
+// =========================================================================
+// ACADEMIC RESEARCH CENTER & PEER REVIEW CRUD
+// =========================================================================
+export async function getAllResearchPapers(): Promise<ResearchPaper[]> {
+  const store = readStore();
+  const deletedSet = new Set(store.deletedPaperIds);
+  const byId = new Map<string, ResearchPaper>();
+  for (const base of CURATED_RESEARCH_PAPERS) {
+    if (!deletedSet.has(base.id)) byId.set(base.id, base);
+  }
+  for (const custom of store.customPapers) {
+    if (!deletedSet.has(custom.id)) byId.set(custom.id, custom);
+  }
+  return Array.from(byId.values()).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+}
+
+export async function upsertResearchPaper(paper: ResearchPaper): Promise<ResearchPaper> {
+  const store = readStore();
+  const filteredDeleted = store.deletedPaperIds.filter((id) => id !== paper.id);
+  const idx = store.customPapers.findIndex((p) => p.id === paper.id);
+  const next = [...store.customPapers];
+  if (idx >= 0) next[idx] = paper;
+  else next.unshift(paper);
+  writeStore({ ...store, deletedPaperIds: filteredDeleted, customPapers: next });
+  return paper;
+}
+
+export async function updateResearchPaperReview(
+  paperId: string,
+  update: {
+    reviewStatus: ResearchReviewStatus;
+    reviewerNotes?: string;
+    reviewedBy: string;
+  }
+): Promise<ResearchPaper | null> {
+  const all = await getAllResearchPapers();
+  const existing = all.find((p) => p.id === paperId);
+  if (!existing) return null;
+
+  const updated: ResearchPaper = {
+    ...existing,
+    reviewStatus: update.reviewStatus,
+    reviewerNotes: update.reviewerNotes,
+    reviewedBy: update.reviewedBy,
+    epistemologyTier: update.reviewStatus === 'approved' ? 'modern_studies' : 'unrefereed_research',
+    updatedAt: new Date().toISOString(),
+  };
+  return upsertResearchPaper(updated);
+}
+
+export async function deleteResearchPaper(paperId: string): Promise<boolean> {
+  const store = readStore();
+  const nextCustom = store.customPapers.filter((p) => p.id !== paperId);
+  const nextDeleted = Array.from(new Set([...store.deletedPaperIds, paperId]));
+  writeStore({ ...store, customPapers: nextCustom, deletedPaperIds: nextDeleted });
+  return true;
+}
+
+// =========================================================================
+// READER STATE (BOOKMARKS, NOTES, LAST PAGE) & BOOK COMMENTS
+// =========================================================================
+export async function getReaderState(userId: string, bookId: string): Promise<ReaderState | null> {
+  const key = `${userId}:${bookId}`;
+  return readStore().readerStates[key] || null;
+}
+
+export async function saveReaderState(userId: string, state: ReaderState): Promise<ReaderState> {
+  const store = readStore();
+  const key = `${userId}:${state.bookId}`;
+  const cleanState: ReaderState = {
+    ...state,
+    updatedAt: new Date().toISOString(),
+  };
+  writeStore({
+    ...store,
+    readerStates: { ...store.readerStates, [key]: cleanState },
+  });
+  return cleanState;
+}
+
+export async function getBookComments(bookId?: string): Promise<BookComment[]> {
+  const all = readStore().bookComments;
+  if (!bookId) return all;
+  return all.filter((c) => c.bookId === bookId);
+}
+
+export async function addBookComment(comment: BookComment): Promise<BookComment> {
+  const store = readStore();
+  writeStore({
+    ...store,
+    bookComments: [comment, ...store.bookComments].slice(0, 500),
+  });
+  return comment;
+}
+
+export async function updateBookCommentStatus(
+  commentId: string,
+  status: 'published' | 'hidden'
+): Promise<BookComment | null> {
+  const store = readStore();
+  let updated: BookComment | null = null;
+  const next = store.bookComments.map((c) => {
+    if (c.id === commentId) {
+      updated = { ...c, status };
+      return updated;
+    }
+    return c;
+  });
+  if (updated) {
+    writeStore({ ...store, bookComments: next });
+  }
+  return updated;
+}
+
+export async function deleteBookComment(commentId: string): Promise<boolean> {
+  const store = readStore();
+  const next = store.bookComments.filter((c) => c.id !== commentId);
+  writeStore({ ...store, bookComments: next });
+  return next.length !== store.bookComments.length;
+}
+
+// =========================================================================
+// USERS & RBAC
+// =========================================================================
 export async function getUsersList(): Promise<StoredUserRecord[]> {
   const store = readStore();
   const pgPool = getPostgresPool();

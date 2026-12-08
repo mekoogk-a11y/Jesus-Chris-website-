@@ -33,7 +33,7 @@ export function TickerBanner({
     <div
       role="region"
       aria-label={lang === 'ar' ? 'شريط إعلامي متحرك' : 'Announcement ticker'}
-      className="eissa-ticker-container relative border-b border-[#C9A227]/25 bg-[#0F294A] text-[#FBFBF8] overflow-hidden"
+      className="eissa-ticker-container relative border-b border-[#B68D40]/30 bg-[#022C22] text-[#FAF8F3] overflow-hidden"
     >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 h-9 flex items-center justify-between gap-3">
         <button
@@ -46,12 +46,12 @@ export function TickerBanner({
               isRtl ? 'eissa-ticker-track-rtl' : 'eissa-ticker-track-ltr'
             }`}
           >
-            <span className="inline-flex items-center gap-2 text-[#E7C86B] font-semibold">
+            <span className="inline-flex items-center gap-2 text-[#E5C76B] font-semibold">
               <Sparkles className="w-3.5 h-3.5 shrink-0" />
               <span>{displayPhrase}</span>
             </span>
-            <span className="text-[#F1F4FA]/85">{secondaryPhrase}</span>
-            <span className="inline-flex items-center gap-2 text-[#E7C86B] font-semibold">
+            <span className="text-[#FAF8F3]/85">{secondaryPhrase}</span>
+            <span className="inline-flex items-center gap-2 text-[#E5C76B] font-semibold">
               <Sparkles className="w-3.5 h-3.5 shrink-0" />
               <span>{displayPhrase}</span>
             </span>

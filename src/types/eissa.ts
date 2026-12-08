@@ -1,4 +1,5 @@
 import type { KnowledgeEntry, SupportedLanguage } from './knowledge.ts';
+import type { EpistemologyTier, LibraryRagHit } from './library.ts';
 
 export type KnowledgeClassification =
   | 'verified'
@@ -25,6 +26,8 @@ export interface ConversationMessage {
   mode: ChatMode;
   sources: GroundingSource[];
   kbEntries?: KnowledgeEntry[];
+  libraryHits?: LibraryRagHit[];
+  tierSummary?: Partial<Record<EpistemologyTier, number>>;
   searchUsed: boolean;
   modelUsed?: string;
   ttftMs?: number;

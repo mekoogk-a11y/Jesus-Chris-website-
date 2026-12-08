@@ -36,7 +36,7 @@ export function GoogleAuthButton({ lang, onSuccess, onError }: GoogleAuthButtonP
       type="button"
       onClick={() => void handleClick()}
       disabled={loading}
-      className="w-full inline-flex items-center justify-center gap-3 px-4 py-2.5 text-sm font-medium rounded-lg border border-slate-300 dark:border-[#2A426B] bg-white dark:bg-[#0C1729] text-[#0F294A] dark:text-white hover:bg-[#F2F3F7] dark:hover:bg-[#142540] transition-colors disabled:opacity-60 cursor-pointer"
+      className="w-full inline-flex items-center justify-center gap-3 px-4 py-2.5 text-sm font-medium rounded-lg border border-[#E7E4DC] dark:border-emerald-800 bg-white dark:bg-[#07130F] text-[#064E3B] dark:text-white hover:bg-[#F1EFE9] dark:hover:bg-[#10261D] transition-colors disabled:opacity-60 cursor-pointer"
     >
       <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
         <path

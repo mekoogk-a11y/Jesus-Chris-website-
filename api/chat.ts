@@ -1,14 +1,21 @@
 import type { Request, Response } from 'express';
 import type { SupportedLanguage } from '../src/types/knowledge.ts';
 import type { ChatMode } from '../src/types/eissa.ts';
-import { getAllKnowledgeEntries } from '../src/lib/integrations/localStore.ts';
+import {
+  getAllKnowledgeEntries,
+  getAllLibraryBooks,
+  getAllResearchPapers,
+} from '../src/lib/integrations/localStore.ts';
 import { orchestrateKnowledgeQuery } from '../src/lib/agents/orchestrator.ts';
 import { detectQueryLanguage } from '../src/lib/agents/searchScoring.ts';
 import {
-  buildKnowledgeContextForGemini,
   getCombinedCuratedEntries,
   searchEissaKnowledge,
 } from '../src/services/EissaKnowledgeEngine.ts';
+import {
+  buildLibraryRagContextForGemini,
+  searchLibraryRag,
+} from '../src/lib/library/ragRetriever.ts';
 import {
   streamSmartAnswer,
   type ContextTurnInput,
@@ -20,6 +27,25 @@ const VALID_LANGUAGES = new Set<SupportedLanguage>(['ar', 'en', 'fr', 'es', 'tr'
 function writeSseEvent(res: Response, event: string, data: unknown): void {
   if (res.writableEnded) return;
   res.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
+}
+
+function buildFallbackLibrarySectionText(
+  libraryHits: ReturnType<typeof searchLibraryRag>['hits'],
+  language: SupportedLanguage
+): string {
+  if (libraryHits.length === 0) return '';
+  const isAr = language === 'ar' || language === 'ur';
+  const header = isAr
+    ? '\n\n### شواهد المكتبة الإسلامية والبحوث الموثقة\n'
+    : '\n\n### Cited Islamic Heritage Library & Academic Sources\n';
+  const rows = libraryHits
+    .map((h) =>
+      isAr
+        ? `- **${h.bookTitle}** — ${h.author} (${h.edition}، ج ${h.volumeNumber}، ص ${h.pageNumber}):\n  ${h.excerpt}`
+        : `- **${h.bookTitle}** — ${h.author} (${h.edition}, Vol. ${h.volumeNumber}, p. ${h.pageNumber}):\n  ${h.excerpt}`
+    )
+    .join('\n');
+  return header + rows;
 }
 
 export async function handleChatRequest(req: Request, res: Response) {
@@ -50,11 +76,25 @@ export async function handleChatRequest(req: Request, res: Response) {
     ? (body.history as ContextTurnInput[])
     : [];
 
-  const storedEntries = await getAllKnowledgeEntries();
+  const [storedEntries, books, papers] = await Promise.all([
+    getAllKnowledgeEntries(),
+    getAllLibraryBooks(),
+    getAllResearchPapers(),
+  ]);
+
   const combinedEntries = getCombinedCuratedEntries(storedEntries);
-  const kbHits = searchEissaKnowledge(combinedEntries, query, 6);
-  const kbContextJson = buildKnowledgeContextForGemini(kbHits, language);
+  const kbHits = searchEissaKnowledge(combinedEntries, query, 5);
   const kbEntries = kbHits.map((h) => h.entry);
+
+  const { hits: libraryHits, tierSummary } = searchLibraryRag({
+    query,
+    language,
+    books,
+    papers,
+    limit: 6,
+  });
+
+  const kbContextJson = buildLibraryRagContextForGemini(libraryHits, kbEntries, language);
 
   const abortController = new AbortController();
   req.on('close', () => {
@@ -71,7 +111,7 @@ export async function handleChatRequest(req: Request, res: Response) {
 
   if (mode === 'google_grounded') {
     if (wantStream) {
-      writeSseEvent(res, 'meta', { mode, kbEntries });
+      writeSseEvent(res, 'meta', { mode, kbEntries, libraryHits, tierSummary });
     }
     const result = await runGoogleGroundedResearch({
       query,
@@ -90,9 +130,12 @@ export async function handleChatRequest(req: Request, res: Response) {
         answer: result.answer,
         sources: result.sources,
         kbEntries,
-        classification: result.sources.some((s) => s.classification === 'verified')
-          ? 'verified'
-          : 'interpretation',
+        libraryHits,
+        tierSummary,
+        classification:
+          result.sources.some((s) => s.classification === 'verified') || libraryHits.length > 0
+            ? 'verified'
+            : 'interpretation',
         modelUsed: result.modelUsed,
         ttftMs: result.ttftMs,
         searchMs: result.searchMs,
@@ -121,18 +164,20 @@ export async function handleChatRequest(req: Request, res: Response) {
       if (smartFallback.ok) {
         const searchThrottleNote =
           language === 'ar'
-            ? 'ملاحظة: تعذر استخدام بحث Google الحي مؤقتاً بسبب حد الحصة؛ تمت الإجابة عبر محرك Gemini المباشر مع مصادر قاعدة المعرفة.'
-            : 'Note: Live Google Search grounding is temporarily throttled; answered directly via Gemini + curated Knowledge Base.';
+            ? 'ملاحظة: تعذر استخدام بحث Google الحي مؤقتاً؛ تمت الإجابة عبر محرك Gemini المباشر مع مكتبة الموقع وقاعدة المعرفة.'
+            : 'Note: Live Google Search grounding is temporarily throttled; answered via Gemini + site library & Knowledge Base.';
         const payload = {
           mode: 'smart',
           answer: smartFallback.answer,
           sources: kbEntries.map((e) => ({
             title: language === 'ar' ? e.title.ar : e.title.en,
-            siteName: e.historicalWork || e.tafsirBook || e.hadithCollection || 'Eissa Knowledge Base',
+            siteName: e.historicalWork || e.tafsirBook || e.hadithCollection || 'موقع المسيح عليه السلام',
             url: e.sourceUrl,
             classification: 'verified' as const,
           })),
           kbEntries,
+          libraryHits,
+          tierSummary,
           classification: smartFallback.classification,
           modelUsed: smartFallback.modelUsed,
           ttftMs: smartFallback.ttftMs,
@@ -149,17 +194,19 @@ export async function handleChatRequest(req: Request, res: Response) {
       }
     }
 
-    if (kbEntries.length > 0 && result.errorCode !== 'ABORTED') {
+    if ((kbEntries.length > 0 || libraryHits.length > 0) && result.errorCode !== 'ABORTED') {
       const fallback = orchestrateKnowledgeQuery(combinedEntries, query, language);
+      const fallbackText =
+        fallback.orchestrated.answer + buildFallbackLibrarySectionText(libraryHits, language);
       const fallbackNote =
         language === 'ar'
-          ? 'تعذر إكمال بحث Google الحي حالياً؛ تم الاعتماد على قاعدة المعرفة الموثقة.'
-          : 'Live Google Search grounding is temporarily unavailable; answering from the verified Knowledge Base.';
+          ? 'تعذر إكمال بحث Google الحي حالياً؛ تم الاعتماد على المكتبة الإسلامية وقاعدة المعرفة الموثقة.'
+          : 'Live Google Search grounding is temporarily unavailable; answering from the Islamic Library & verified Knowledge Base.';
       if (wantStream) {
-        writeSseEvent(res, 'chunk', { text: fallback.orchestrated.answer });
+        writeSseEvent(res, 'chunk', { text: fallbackText });
         writeSseEvent(res, 'done', {
           mode: 'smart',
-          answer: fallback.orchestrated.answer,
+          answer: fallbackText,
           sources: kbEntries.map((e) => ({
             title: language === 'ar' ? e.title.ar : e.title.en,
             siteName: 'قاعدة معرفة موقع المسيح عليه السلام',
@@ -167,6 +214,8 @@ export async function handleChatRequest(req: Request, res: Response) {
             classification: 'verified',
           })),
           kbEntries,
+          libraryHits,
+          tierSummary,
           classification: 'verified',
           modelUsed: 'knowledge-base-fallback',
           ttftMs: 12,
@@ -179,8 +228,10 @@ export async function handleChatRequest(req: Request, res: Response) {
       }
       return res.json({
         mode: 'smart',
-        answer: fallback.orchestrated.answer,
+        answer: fallbackText,
         kbEntries,
+        libraryHits,
+        tierSummary,
         aiNote: fallbackNote,
       });
     }
@@ -198,9 +249,9 @@ export async function handleChatRequest(req: Request, res: Response) {
     });
   }
 
-  // Mode 1: Smart Answer (default fast Gemini + KB RAG streaming)
+  // Mode 1: Smart Answer (fast Gemini + Site Books/Pages/KB RAG streaming)
   if (wantStream) {
-    writeSseEvent(res, 'meta', { mode, kbEntries });
+    writeSseEvent(res, 'meta', { mode, kbEntries, libraryHits, tierSummary });
   }
 
   const streamResult = await streamSmartAnswer({
@@ -221,11 +272,13 @@ export async function handleChatRequest(req: Request, res: Response) {
       answer: streamResult.answer,
       sources: kbEntries.map((e) => ({
         title: language === 'ar' ? e.title.ar : e.title.en,
-        siteName: e.historicalWork || e.tafsirBook || e.hadithCollection || 'Eissa Knowledge Base',
+        siteName: e.historicalWork || e.tafsirBook || e.hadithCollection || 'موقع المسيح عليه السلام',
         url: e.sourceUrl,
         classification: 'verified' as const,
       })),
       kbEntries,
+      libraryHits,
+      tierSummary,
       classification: streamResult.classification,
       modelUsed: streamResult.modelUsed,
       ttftMs: streamResult.ttftMs,
@@ -240,28 +293,32 @@ export async function handleChatRequest(req: Request, res: Response) {
     return res.json(payload);
   }
 
-  if (kbEntries.length > 0 && streamResult.errorCode !== 'ABORTED') {
+  if ((kbEntries.length > 0 || libraryHits.length > 0) && streamResult.errorCode !== 'ABORTED') {
     const fallback = orchestrateKnowledgeQuery(combinedEntries, query, language);
+    const fallbackText =
+      fallback.orchestrated.answer + buildFallbackLibrarySectionText(libraryHits, language);
     const fallbackNote =
       streamResult.errorCode === 'MISSING_KEY'
         ? language === 'ar'
-          ? 'مفتاح Gemini غير مهيأ على الخادم؛ الإجابة من قاعدة المصادر الموثقة.'
-          : 'GEMINI_API_KEY is not configured; displaying curated Knowledge Base synthesis.'
+          ? 'مفتاح Gemini غير مهيأ على الخادم؛ الإجابة من كتب المكتبة وقاعدة المصادر الموثقة.'
+          : 'GEMINI_API_KEY is not configured; displaying curated Library & Knowledge Base synthesis.'
         : language === 'ar'
-        ? 'تم عرض الإجابة من قاعدة المصادر الموثقة نظراً لتعذر الاتصال المؤقت بمحرك Gemini.'
-        : 'Displaying curated Knowledge Base synthesis due to temporary Gemini upstream throttling.';
+        ? 'تم عرض الإجابة من المكتبة وقاعدة المصادر الموثقة نظراً لتعذر الاتصال المؤقت بمحرك Gemini.'
+        : 'Displaying curated Library & Knowledge Base synthesis due to temporary Gemini upstream throttling.';
     if (wantStream) {
-      writeSseEvent(res, 'chunk', { text: fallback.orchestrated.answer });
+      writeSseEvent(res, 'chunk', { text: fallbackText });
       writeSseEvent(res, 'done', {
         mode: 'smart',
-        answer: fallback.orchestrated.answer,
+        answer: fallbackText,
         sources: kbEntries.map((e) => ({
           title: language === 'ar' ? e.title.ar : e.title.en,
-          siteName: 'Eissa Knowledge Base',
+          siteName: 'موقع المسيح عليه السلام',
           url: e.sourceUrl,
           classification: 'verified',
         })),
         kbEntries,
+        libraryHits,
+        tierSummary,
         classification: 'verified',
         modelUsed: 'knowledge-base-fallback',
         ttftMs: 8,
@@ -274,8 +331,10 @@ export async function handleChatRequest(req: Request, res: Response) {
     }
     return res.json({
       mode: 'smart',
-      answer: fallback.orchestrated.answer,
+      answer: fallbackText,
       kbEntries,
+      libraryHits,
+      tierSummary,
       aiNote: fallbackNote,
     });
   }
